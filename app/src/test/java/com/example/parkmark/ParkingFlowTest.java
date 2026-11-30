@@ -65,7 +65,7 @@ public class ParkingFlowTest {
         flush();
         String summary = ((TextView) activity.findViewById(R.id.parkingDetailsText)).getText().toString();
         assertTrue(summary.contains("Near the elevator"));
-        assertTrue(summary.contains("Level 3"));
+        assertTrue(summary.contains("Garage / level: 3"));
         tab(R.id.navParking);
         activity.findViewById(R.id.editParkingButton).performClick();
         ((EditText) activity.findViewById(R.id.notesInput)).setText("");
@@ -121,4 +121,60 @@ public class ParkingFlowTest {
         flush();
         assertEquals(before, ParkRepository.get(activity).state().getValue().locations.size());
     }
+    // A returned picker result cannot bypass the draft limit; removing a tile frees a slot.
+    @Test public void photoDraftShowsEveryTileAndEnforcesFivePhotoLimit() throws Exception {
+        android.os.Bundle draft = new android.os.Bundle();
+        draft.putBoolean("coordinates", true);
+        java.util.ArrayList<String> photos = new java.util.ArrayList<>();
+        for (int i = 0; i < 5; i++) photos.add("content://test/photo/" + i);
+        draft.putStringArrayList("photos", photos);
+        ActivityController<ParkingRegistrationActivity> form = Robolectric
+                .buildActivity(ParkingRegistrationActivity.class).create(draft).start().resume();
+        try {
+            ParkingRegistrationActivity editor = form.get();
+            android.widget.LinearLayout grid = editor.findViewById(R.id.photoGrid);
+            assertEquals(2, grid.getChildCount());
+            assertEquals("5 / 5 photos • Limit reached", ((TextView) editor.findViewById(R.id.photoCountText)).getText().toString());
+            java.lang.reflect.Method add = ParkingRegistrationActivity.class.getDeclaredMethod("addDraftPhoto", String.class);
+            add.setAccessible(true);
+            add.invoke(editor, "content://test/photo/extra");
+            assertTrue(((TextView) editor.findViewById(R.id.photoCountText)).getText().toString().startsWith("5 / 5"));
+            android.widget.LinearLayout row = (android.widget.LinearLayout) grid.getChildAt(0);
+            android.widget.FrameLayout first = (android.widget.FrameLayout) row.getChildAt(0);
+            first.getChildAt(1).performClick();
+            assertTrue(((TextView) editor.findViewById(R.id.photoCountText)).getText().toString().startsWith("4 / 5"));
+            add.invoke(editor, "content://test/photo/replacement");
+            assertTrue(((TextView) editor.findViewById(R.id.photoCountText)).getText().toString().startsWith("5 / 5"));
+        } finally { form.pause().stop().destroy(); }
+    }
+
+    // Database writes also enforce the cap, including multiple queued camera/picker results.
+    @Test public void existingParkingRejectsSixthPhotoAndAcceptsReplacement() throws Exception {
+        long[] id = new long[1];
+        ParkRepository.get(activity).change(dao -> {
+            ParkingLocation location = new ParkingLocation();
+            id[0] = dao.insertLocation(location);
+            for (int i = 0; i < 5; i++) {
+                ParkingPhoto photo = new ParkingPhoto(); photo.locationId = id[0];
+                photo.uri = "content://test/" + i; ParkingPhotos.insert(dao, photo);
+            }
+        }, null);
+        flush();
+        java.util.concurrent.atomic.AtomicReference<Exception> failure = new java.util.concurrent.atomic.AtomicReference<>();
+        ParkRepository.get(activity).change(dao -> {
+            ParkingPhoto photo = new ParkingPhoto(); photo.locationId = id[0];
+            ParkingPhotos.insert(dao, photo);
+        }, failure::set);
+        flush();
+        assertNotNull(failure.get());
+        assertEquals(5, ParkRepository.get(activity).state().getValue().photos.size());
+        ParkRepository.get(activity).change(dao -> {
+            dao.deletePhoto(dao.photos(id[0]).get(0).id);
+            ParkingPhoto replacement = new ParkingPhoto(); replacement.locationId = id[0];
+            replacement.uri = "content://test/replacement"; ParkingPhotos.insert(dao, replacement);
+        }, null);
+        flush();
+        assertEquals(5, ParkRepository.get(activity).state().getValue().photos.size());
+    }
+
 }

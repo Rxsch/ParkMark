@@ -65,12 +65,12 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                 if (uri == null) return;
                 try { getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
                 catch (SecurityException ignored) { /* Access is still usable during this session. */ }
-                sources.add(uri.toString()); preview();
+                addDraftPhoto(uri.toString());
             });
     private final ActivityResultLauncher<Uri> camera = registerForActivityResult(
             new ActivityResultContracts.TakePicture(), success -> {
                 if (cameraFile == null) return;
-                if (success) { sources.add(Uri.fromFile(cameraFile).toString()); preview(); }
+                if (success) { addDraftPhoto(Uri.fromFile(cameraFile).toString()); }
                 else cameraFile.delete();
             });
 
@@ -98,6 +98,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                             if (which == 0) requestLocation(); else manualCoordinates();
                         }).show());
         findViewById(R.id.selectPhotoButton).setOnClickListener(v -> {
+            if (!canAddPhoto()) return;
             try { picker.launch(new String[]{"image/*"}); }
             catch (ActivityNotFoundException error) { message("No photo picker is installed."); }
         });
@@ -186,6 +187,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
 
     // Camera files are temporary until the final transaction copies and associates the images.
     private void takePhoto() {
+        if (!canAddPhoto()) return;
         try {
             File folder = new File(getCacheDir(), "camera");
             if (!folder.exists() && !folder.mkdirs()) throw new java.io.IOException();
@@ -193,35 +195,50 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
             camera.launch(FileProvider.getUriForFile(this, getPackageName() + ".files", cameraFile));
         } catch (Exception error) { message("Camera unavailable. Use Choose Photo instead."); }
     }
+    // Enforce the cap again when a picker result returns, not only when it is opened.
+    private boolean canAddPhoto() {
+        if (submission.saving) return false;
+        if (sources.size() < ParkingPhotos.MAX) return true;
+        message("Maximum of 5 photos per parking spot. Remove one to add another.");
+        return false;
+    }
+    private void addDraftPhoto(String source) {
+        if (!canAddPhoto()) {
+            if (source.startsWith("file:")) new File(Uri.parse(source).getPath()).delete();
+            return;
+        }
+        sources.add(source); preview();
+    }
+    private void addPhoto() {
+        if (!canAddPhoto()) return;
+        new MaterialAlertDialogBuilder(this).setTitle("Add parking photo")
+                .setItems(new String[]{"Take photo", "Choose from gallery"}, (d, which) -> {
+                    if (which == 0) takePhoto(); else findViewById(R.id.selectPhotoButton).performClick();
+                }).show();
+    }
     private void preview() {
-        ((TextView) findViewById(R.id.photoCountText)).setText(sources.isEmpty()
-                ? "Add a photo (optional), then complete the details below." : sources.size() + " photo(s) selected");
-        ImageView image = findViewById(R.id.parkingPhoto);
-        image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        image.setImageResource(R.drawable.ic_car);
-        if (sources.isEmpty()) return;
-        String source = sources.get(sources.size() - 1);
-        image.setTag(source);
-        ParkRepository.IO.execute(() -> {
-            try {
-                Bitmap bitmap = PhotoStorage.decode(getApplicationContext(), source, 1024);
-                runOnUiThread(() -> {
-                    if (!isDestroyed() && source.equals(image.getTag())) image.setImageBitmap(bitmap);
-                    else bitmap.recycle();
-                });
-            } catch (Exception error) { runOnUiThread(() -> message("Cannot preview this image. Remove it by cancelling this draft if saving fails.")); }
-        });
+        ((TextView) findViewById(R.id.photoCountText)).setText(sources.size() + " / 5 photos"
+                + (sources.size() >= ParkingPhotos.MAX ? " • Limit reached" : " • Tap + to add"));
+        com.example.parkmark.ui.PhotoGrid.render(this, findViewById(R.id.photoGrid), sources,
+                !submission.saving, this::addPhoto, index -> {
+                    if (submission.saving) return;
+                    String removed = sources.remove(index);
+                    if (removed.startsWith("file:")) new File(Uri.parse(removed).getPath()).delete();
+                    preview();
+                }, index -> { });
     }
     private void busy(boolean value) {
         for (int id : new int[]{R.id.saveNotesButton, R.id.updateLocationButton, R.id.selectPhotoButton,
                 R.id.takePhotoButton, R.id.levelInput, R.id.spotInput, R.id.notesInput})
             findViewById(id).setEnabled(!value);
         ((TextView) findViewById(R.id.saveNotesButton)).setText(value ? "Saving…" : "Save Parking");
+        preview();
     }
 
     // Import photos first, then atomically replace current parking with the complete session.
     private void save() {
         if (submission.saving) return;
+        if (sources.size() > ParkingPhotos.MAX) { message("Remove photos until there are at most 5."); return; }
         if (!hasCoordinates) { message("Set a location before saving."); return; }
         if (request != null) request.cancel();
         locating = false;
@@ -245,7 +262,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                     for (String path : copies) {
                         ParkingPhoto photo = new ParkingPhoto();
                         photo.locationId = parking.id; photo.uri = path; photo.createdAt = parking.savedAt;
-                        dao.insertPhoto(photo);
+                        ParkingPhotos.insert(dao, photo);
                     }
                 }, error -> {
                     if (error != null) for (String path : copies) PhotoStorage.delete(context, path);

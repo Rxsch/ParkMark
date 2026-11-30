@@ -247,7 +247,7 @@ public class MainActivity extends AppCompatActivity {
 
     private static String details(ParkingLocation location) {
         StringBuilder value = new StringBuilder();
-        if (!location.garageLevel.isEmpty()) value.append("Level ").append(location.garageLevel);
+        if (!location.garageLevel.isEmpty()) value.append("Garage / level: ").append(location.garageLevel);
         if (!location.parkingSpot.isEmpty()) {
             if (value.length() > 0) value.append(" • ");
             value.append("Spot ").append(location.parkingSpot);
@@ -401,14 +401,28 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // Multiple private photos belong to the selected session, including results returned after recreation.
+    // The existing-session editor uses the same cap and source chooser as registration.
+    private boolean canAddParkingPhoto() {
+        if (!requireParking()) return false;
+        if (state.photos.size() < ParkingPhotos.MAX) return true;
+        message("Maximum of 5 photos per parking spot. Remove one to add another.");
+        return false;
+    }
+    private void addParkingPhoto() {
+        if (!canAddParkingPhoto()) return;
+        new MaterialAlertDialogBuilder(this).setTitle("Add parking photo")
+                .setItems(new String[]{"Take photo", "Choose from gallery"}, (d, which) -> {
+                    if (which == 0) takePhoto(); else choosePhoto();
+                }).show();
+    }
     private void choosePhoto() {
-        if (!requireParking()) return;
+        if (!canAddParkingPhoto()) return;
         photoLocationId = current().id;
         try { photoPicker.launch(new String[]{"image/*"}); }
         catch (ActivityNotFoundException missingPicker) { message("No photo picker is available on this device."); }
     }
     private void takePhoto() {
-        if (!requireParking()) return;
+        if (!canAddParkingPhoto()) return;
         photoLocationId = current().id;
         try {
             File folder = new File(getCacheDir(), "camera");
@@ -432,9 +446,9 @@ public class MainActivity extends AppCompatActivity {
                     if (dao.location(locationId) == null) throw new IllegalStateException("Parking no longer exists");
                     ParkingPhoto photo = new ParkingPhoto();
                     photo.locationId = locationId; photo.uri = path; photo.createdAt = System.currentTimeMillis();
-                    dao.insertPhoto(photo);
+                    ParkingPhotos.insert(dao, photo);
                 }, error -> {
-                    if (error != null) { PhotoStorage.delete(getApplicationContext(), path); message("Could not save the photo."); }
+                    if (error != null) { PhotoStorage.delete(getApplicationContext(), path); message("Could not save the photo. Each parking spot allows at most 5 photos."); }
                     else { photoIndex = 0; renderPhoto(); message("Parking photo saved."); }
                 });
             } catch (Exception error) { runOnUiThread(() -> message("This image could not be opened. Try another photo.")); }
@@ -451,6 +465,15 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.nextPhotoButton).setEnabled(photoIndex + 1 < count);
         findViewById(R.id.removePhotoButton).setEnabled(count > 0);
         findViewById(R.id.photoRetentionButton).setEnabled(count > 0);
+        android.widget.LinearLayout grid = findViewById(R.id.photoGrid);
+        if (grid != null) {
+            java.util.List<String> sources = new java.util.ArrayList<>();
+            if (state != null) for (ParkingPhoto item : state.photos) sources.add(item.uri);
+            text(R.id.photoCountText, count + " / 5 photos" + (count >= ParkingPhotos.MAX ? " • Limit reached" : " • Tap + to add"));
+            com.example.parkmark.ui.PhotoGrid.render(this, grid, sources, current() != null,
+                    this::addParkingPhoto, index -> { photoIndex = index; removePhoto(); }, index -> photoIndex = index);
+            return;
+        }
         Object token = new Object(); image.setTag(token);
         image.setImageResource(R.drawable.ic_car);
         if (count == 0) return;
