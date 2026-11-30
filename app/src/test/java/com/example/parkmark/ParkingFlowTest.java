@@ -125,6 +125,11 @@ public class ParkingFlowTest {
         } finally { form.pause().stop().destroy(); }
     }
 
+    @Test public void garageFieldsHaveSimpleLabels() {
+        assertEquals("Garage name", activity.getString(R.string.garage_name));
+        assertEquals("Garage level", activity.getString(R.string.garage_level));
+    }
+
     @Test public void registrationUsesGpsDirectlyAndRequiresLocationBeforeSaving() throws Exception {
         int before = ParkRepository.get(activity).state().getValue().locations.size();
         ActivityController<ParkingRegistrationActivity> form = Robolectric
