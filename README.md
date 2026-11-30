@@ -32,7 +32,7 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 
 | Screen / action | Behavior |
 | --- | --- |
-| Home location button | Opens a New parking form with GPS/manual coordinates, up to five optional camera/gallery photos, garage name, level, space, and notes. Save Parking commits the complete session and returns Home, which shows the current parking details and a shortcut to its photos. Cancelling keeps the previous parking unchanged. |
+| Home location button | Opens a New parking form with the phone’s GPS location, up to five optional camera/gallery photos, garage name, level, space, and notes. Save Parking commits the complete session and returns Home, which shows the current parking details and a shortcut to its photos. Cancelling keeps the previous parking unchanged. |
 | Parking tab | Shows the current saved address, every saved photo as a tappable thumbnail, and separate garage name and level details. Edit parking opens the editing form; Save Details returns to the summary. |
 | Update Location | Refreshes the existing session's coordinates and address while preserving its details, photos, and timer. |
 | Photos | Tap + to take a camera photo or import an image (up to five per parking spot), stores a private resized copy, browses all photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
@@ -40,7 +40,7 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 | Set / Extend time | Saves a real expiration time, an advance reminder, and a per-timer notification preference. Extending adds minutes to a future deadline or starts from now if expired. |
 | Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. Dates remain saved after closing the app. |
 | Map | Shows the current parked-car marker and opens walking directions to that exact coordinate. |
-| Menu | Opens parking history (including previous photos and directions), a local profile, manual coordinates, and reminder settings. |
+| Menu | Opens parking history (including previous photos and directions), a local profile, and reminder settings. |
 
 A timer or permit is a reminder record. It **does not purchase, pay for, or renew parking** with a parking provider.
 
@@ -52,7 +52,7 @@ A timer or permit is a reminder record. It **does not purchase, pay for, or rene
 - `LegacyParkingImporter` imports a valid parking location, notes, save time, and photo URI from the earlier `ParkMarkParking` SharedPreferences once. Existing preferences are retained; new writes go to Room. Legacy gallery images still depend on the URI access granted by the old version; newly added images are copied privately.
 - New photos live in `files/photos/`. Camera capture uses a `FileProvider` limited to `cache/camera/`; no broad photo-library permission is needed.
 - `Reminders` reconciles persisted deadlines after writes, app resume, device reboot, app replacement, clock changes, and exact-alarm permission changes. Notification delivery flags prevent repeats. A delayed wake-up sends an expiry notice instead of an obsolete advance warning.
-- `ParkingMap` manages the embedded map lifecycle as tabs change. GPS uses a cancellable fresh-location request; late results cannot replace a later manual selection. Address lookup is optional and falls back to valid coordinates when offline.
+- `ParkingMap` manages the embedded map lifecycle as tabs change. GPS uses a cancellable fresh-location request; use the device’s Location settings and retry if it is unavailable. Address lookup is optional and falls back to valid coordinates when offline.
 - Room's version 1 and 2 schemas are checked in under `app/schemas`. Version 2 adds a separate garage name while preserving existing garage/level text, parking history and photos. Future schema changes should increment the database version and add a migration; destructive migration is not enabled.
 
 Important code sections include English comments explaining their responsibilities.

@@ -86,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
     private final ActivityResultLauncher<String[]> locationPermission = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(), result -> {
                 if (hasLocationPermission()) locate();
-                else message("Location permission was denied. You can enter coordinates from the menu.");
+                else message("Allow location access in Settings to update your parking location.");
             });
     private final ActivityResultLauncher<String[]> photoPicker = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> { if (uri != null) savePhoto(uri); });
@@ -338,8 +338,8 @@ public class MainActivity extends AppCompatActivity {
     }
     private void locationFailed() {
         new MaterialAlertDialogBuilder(this).setTitle("Location unavailable")
-                .setMessage("Turn on Location in your device settings and try again, or enter the parking coordinates manually.")
-                .setPositiveButton("Enter coordinates", (dialog, which) -> manualLocation(newParking))
+                .setMessage("Turn on Location in your device settings and try again.")
+                .setPositiveButton("Try again", (dialog, which) -> requestLocation(newParking))
                 .setNegativeButton("Cancel", null).show();
     }
 
@@ -373,29 +373,6 @@ public class MainActivity extends AppCompatActivity {
             resolveAddress(savedId[0], latitude, longitude);
         });
     }
-    private void manualLocation() { parkingRegistration.launch(new Intent(this, ParkingRegistrationActivity.class).putExtra("manual", true)); }
-    private void manualLocation(boolean create) {
-        if (state == null) return;
-        long existingId = current() == null ? 0 : current().id;
-        locationGeneration++;
-        if (locationRequest != null) locationRequest.cancel();
-        locating = false;
-        renderState();
-        FormDialog form = new FormDialog(this);
-        int number = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
-        EditText lat = form.field("Latitude (−90 to 90)", "", number, 20);
-        EditText lon = form.field("Longitude (−180 to 180)", "", number, 20);
-        form.show("Save parking coordinates", "Save", () -> {
-            try {
-                double latitude = Double.parseDouble(lat.getText().toString().trim());
-                double longitude = Double.parseDouble(lon.getText().toString().trim());
-                if (!LegacyParkingImporter.validCoordinates(latitude, longitude)) throw new NumberFormatException();
-                saveLocation(latitude, longitude, create || existingId == 0, existingId);
-                return true;
-            } catch (NumberFormatException error) { lat.setError("Enter valid latitude and longitude values."); return false; }
-        });
-    }
-
     // Geocoding is optional; valid coordinates remain saved when the device is offline.
     @SuppressWarnings("deprecation")
     private void resolveAddress(long id, double latitude, double longitude) {
@@ -532,7 +509,6 @@ public class MainActivity extends AppCompatActivity {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add("Parking history").setOnMenuItemClickListener(item -> { history(); return true; });
         menu.getMenu().add("My profile").setOnMenuItemClickListener(item -> { profile(); return true; });
-        menu.getMenu().add("Enter parking coordinates").setOnMenuItemClickListener(item -> { manualLocation(); return true; });
         menu.getMenu().add("Reminder settings").setOnMenuItemClickListener(item -> { alerts.settings(); return true; });
         menu.getMenu().add("About ParkMark").setOnMenuItemClickListener(item -> {
             new MaterialAlertDialogBuilder(this).setTitle("ParkMark")

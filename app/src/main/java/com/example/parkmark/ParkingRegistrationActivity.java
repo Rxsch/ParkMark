@@ -9,7 +9,6 @@ import android.location.Address;
 import android.location.Geocoder;
 import android.net.Uri;
 import android.os.Bundle;
-import android.text.InputType;
 import android.view.View;
 import android.widget.EditText;
 import android.widget.ImageView;
@@ -27,7 +26,6 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
 import com.example.parkmark.data.*;
-import com.example.parkmark.ui.FormDialog;
 import com.example.parkmark.util.PhotoStorage;
 import com.google.android.gms.location.CurrentLocationRequest;
 import com.google.android.gms.location.LocationServices;
@@ -58,7 +56,8 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
 
     private final ActivityResultLauncher<String[]> permission = registerForActivityResult(
             new ActivityResultContracts.RequestMultiplePermissions(), ignored -> {
-                if (hasPermission()) locate(); else manualCoordinates();
+                if (hasPermission()) locate();
+                else message("Allow location access to save your parking spot. Tap Set location to try again.");
             });
     private final ActivityResultLauncher<String[]> picker = registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), uri -> {
@@ -92,11 +91,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                 R.id.removePhotoButton, R.id.endParkingButton}) findViewById(id).setVisibility(View.GONE);
         ((TextView) findViewById(R.id.saveNotesButton)).setText("Save Parking");
         ((TextView) findViewById(R.id.updateLocationButton)).setText("Set location");
-        findViewById(R.id.updateLocationButton).setOnClickListener(v ->
-                new MaterialAlertDialogBuilder(this).setTitle("Parking location")
-                        .setItems(new String[]{"Use phone GPS", "Enter coordinates"}, (d, which) -> {
-                            if (which == 0) requestLocation(); else manualCoordinates();
-                        }).show());
+        findViewById(R.id.updateLocationButton).setOnClickListener(v -> requestLocation());
         findViewById(R.id.selectPhotoButton).setOnClickListener(v -> {
             if (!canAddPhoto()) return;
             try { picker.launch(new String[]{"image/*"}); }
@@ -122,10 +117,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
             else { message("Could not save parking. Your previous parking was kept. Please try again."); busy(false); }
         });
         busy(submission.saving);
-        if (saved == null) {
-            if (getIntent().getBooleanExtra("manual", false)) manualCoordinates();
-            else requestLocation();
-        } else if (saved.getBoolean("locating") && !submission.saving) {
+        if (saved == null || (saved.getBoolean("locating") && !submission.saving)) {
             requestLocation();
         }
     }
@@ -135,7 +127,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
     private void updateLocationText() {
         ((TextView) findViewById(R.id.parkingAddressText)).setText(locating ? "Finding your location…"
                 : hasCoordinates ? String.format(Locale.US, "%.6f, %.6f", latitude, longitude)
-                : "Choose a location before saving.");
+                : "Tap Set location to use your phone GPS.");
     }
     private boolean hasPermission() {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -146,7 +138,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         else permission.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
     }
 
-    // GPS only updates the draft. Manual entry also works when permission or GPS is unavailable.
+    // GPS only updates the draft; saving requires a location obtained from the device.
     private void locate() {
         if (request != null) request.cancel();
         request = new CancellationTokenSource();
@@ -163,33 +155,18 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                         if (location != null && LegacyParkingImporter.validCoordinates(location.getLatitude(), location.getLongitude())) {
                             latitude = location.getLatitude(); longitude = location.getLongitude(); hasCoordinates = true;
                         }
-                        else message("GPS unavailable. Use Set location to enter coordinates.");
+                        else message("GPS unavailable. Turn on device Location and tap Set location again.");
                         updateLocationText();
                     }).addOnFailureListener(error -> {
                         if (isDestroyed() || isFinishing() || pending != request || submission.saving) return;
                         locating = false; updateLocationText();
-                        message("GPS unavailable. Use Set location to enter coordinates.");
+                        message("GPS unavailable. Turn on device Location and tap Set location again.");
                     });
-        } catch (SecurityException error) { locating = false; updateLocationText(); manualCoordinates(); }
+        } catch (SecurityException error) {
+            locating = false; updateLocationText();
+            message("Allow location access in Settings and tap Set location again.");
+        }
     }
-    private void manualCoordinates() {
-        if (request != null) request.cancel();
-        request = null; locating = false;
-        FormDialog form = new FormDialog(this);
-        int type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL | InputType.TYPE_NUMBER_FLAG_SIGNED;
-        EditText lat = form.field("Latitude", hasCoordinates ? Double.toString(latitude) : "", type, 20);
-        EditText lon = form.field("Longitude", hasCoordinates ? Double.toString(longitude) : "", type, 20);
-        form.show("Parking location", "Use location", () -> {
-            try {
-                double a = Double.parseDouble(lat.getText().toString().trim());
-                double b = Double.parseDouble(lon.getText().toString().trim());
-                if (!LegacyParkingImporter.validCoordinates(a, b)) throw new NumberFormatException();
-                latitude = a; longitude = b; hasCoordinates = true; updateLocationText(); return true;
-            } catch (NumberFormatException error) { lat.setError("Enter valid coordinates."); return false; }
-        });
-        updateLocationText();
-    }
-
     // Camera files are temporary until the final transaction copies and associates the images.
     private void takePhoto() {
         if (!canAddPhoto()) return;
@@ -244,7 +221,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
     private void save() {
         if (submission.saving) return;
         if (sources.size() > ParkingPhotos.MAX) { message("Remove photos until there are at most 5."); return; }
-        if (!hasCoordinates || !LegacyParkingImporter.validCoordinates(latitude, longitude)) { message("Set a valid location before saving."); return; }
+        if (!hasCoordinates || !LegacyParkingImporter.validCoordinates(latitude, longitude)) { message("Use your phone GPS to set a location before saving."); return; }
         if (request != null) request.cancel();
         locating = false;
         ParkingLocation parking = new ParkingLocation();

@@ -10,7 +10,7 @@ Use a Google Play / Google APIs AVD, or an Android phone. Configure a Maps SDK k
 4. Use Edit parking to add two photos, one from the camera and one from the picker. Tap each thumbnail to view it. Fill all five photo slots, verify the + tile disappears, and remove one to add a replacement. Close and reopen ParkMark; confirm both photos remain. Delete the source gallery image and confirm the imported private copy remains.
 5. Move the emulator location and tap Update Location. Verify that the new coordinates appear on the map and that the session's existing details and photos remain.
 6. Finish Parking, save a different location, then open Menu → Parking history. Check both sessions, their independent notes, historical photos, and walking directions.
-7. Deny location permission or switch off GPS. Confirm the app explains the problem and offers manual coordinates without crashing. Test negative longitude and `0` as valid coordinate values; reject out-of-range coordinates.
+7. Deny location permission or switch off GPS. Confirm the app explains the problem without crashing or offering manual coordinate entry. Enable Location and allow permission, then tap Set location to retry.
 8. Edit My profile and reopen the app to verify local persistence.
 
 ## Timers and notifications

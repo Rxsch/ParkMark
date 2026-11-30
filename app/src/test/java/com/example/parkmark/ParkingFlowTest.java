@@ -125,6 +125,25 @@ public class ParkingFlowTest {
         } finally { form.pause().stop().destroy(); }
     }
 
+    @Test public void registrationUsesGpsDirectlyAndRequiresLocationBeforeSaving() throws Exception {
+        int before = ParkRepository.get(activity).state().getValue().locations.size();
+        ActivityController<ParkingRegistrationActivity> form = Robolectric
+                .buildActivity(ParkingRegistrationActivity.class).create(new android.os.Bundle()).start().resume();
+        try {
+            ParkingRegistrationActivity editor = form.get();
+            Shadows.shadowOf(editor.getApplication()).denyPermissions(
+                    android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION);
+            android.app.Dialog previousDialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
+            editor.findViewById(R.id.updateLocationButton).performClick();
+            // The button should request GPS permission directly, not show a coordinate-entry dialog.
+            assertSame(previousDialog, org.robolectric.shadows.ShadowDialog.getLatestDialog());
+            editor.findViewById(R.id.saveNotesButton).performClick();
+            flush();
+            assertEquals(before, ParkRepository.get(activity).state().getValue().locations.size());
+            assertFalse(editor.isFinishing());
+        } finally { form.pause().stop().destroy(); }
+    }
+
     // Leaving an unfinished form preserves both the current session and its history.
     @Test public void abandonedRegistrationDoesNotCreateParking() throws Exception {
         android.os.Bundle draft = new android.os.Bundle();
