@@ -43,6 +43,9 @@
             </intent-filter>
         </receiver>
 
+        <!-- Keep an unfinished registration separate from the current parking session. -->
+        <activity android:name=".ParkingRegistrationActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

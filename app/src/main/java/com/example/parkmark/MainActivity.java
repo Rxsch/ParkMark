@@ -53,6 +53,7 @@ public class MainActivity extends AppCompatActivity {
     private ParkingMap parkingMap;
     private AlertsController alerts;
     private PermitsController permits;
+    private boolean editingParking;
     private int currentTab = R.id.navHome;
     private long editorLocationId = -1;
     private long photoLocationId = -1;
@@ -63,6 +64,18 @@ public class MainActivity extends AppCompatActivity {
     private boolean locating;
     private long locationGeneration;
     private Toast toast;
+
+    // A new parking session becomes current only after the registration form is confirmed.
+    private final ActivityResultLauncher<Intent> parkingRegistration = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == RESULT_OK) {
+                    editingParking = false;
+                    repository.refresh(error -> {
+                        if (error == null) showPage(R.id.navHome);
+                        else message("Could not refresh parking data.");
+                    });
+                }
+            });
 
     // Register activity results before creation so camera and permission results survive recreation.
     private final ActivityResultLauncher<String> notificationPermission = registerForActivityResult(
@@ -95,6 +108,7 @@ public class MainActivity extends AppCompatActivity {
         if (getIntent().getBooleanExtra("openAlerts", false)) currentTab = R.id.navTimer;
         if (savedInstanceState != null) {
             currentTab = savedInstanceState.getInt("tab", R.id.navHome);
+            editingParking = savedInstanceState.getBoolean("editingParking");
             photoLocationId = savedInstanceState.getLong("photoLocation", -1);
             newParking = savedInstanceState.getBoolean("newParking", true);
             String pending = savedInstanceState.getString("cameraFile");
@@ -108,7 +122,8 @@ public class MainActivity extends AppCompatActivity {
         repository.refresh(error -> { if (error != null) message("Could not load parking data. Please reopen the app."); });
         getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
             @Override public void handleOnBackPressed() {
-                if (currentTab != R.id.navHome) showPage(R.id.navHome);
+                if (editingParking) { persistDetails(); editingParking = false; showPage(R.id.navParking); }
+                else if (currentTab != R.id.navHome) showPage(R.id.navHome);
                 else { setEnabled(false); getOnBackPressedDispatcher().onBackPressed(); setEnabled(true); }
             }
         });
@@ -120,9 +135,10 @@ public class MainActivity extends AppCompatActivity {
         ImageView previousImage = findViewById(R.id.parkingPhoto);
         if (previousImage != null) previousImage.setTag(null);
         parkingMap.destroy();
+        if (tab != R.id.navParking) editingParking = false;
         currentTab = tab;
         editorLocationId = -1;
-        int layout = tab == R.id.navParking ? R.layout.activity_parking
+        int layout = tab == R.id.navParking ? (editingParking ? R.layout.activity_parking_form : R.layout.activity_parking)
                 : tab == R.id.navTimer ? R.layout.activity_alerts
                 : tab == R.id.navMap ? R.layout.activity_map : R.layout.activity_main;
         setContentView(layout);
@@ -141,7 +157,8 @@ public class MainActivity extends AppCompatActivity {
             return true;
         });
         findViewById(R.id.menuButton).setOnClickListener(this::showMenu);
-        click(R.id.parkButton, () -> requestLocation(true));
+        click(R.id.parkButton, () -> parkingRegistration.launch(new Intent(this, ParkingRegistrationActivity.class)));
+        click(R.id.editParkingButton, () -> { if (requireParking()) { editingParking = true; showPage(R.id.navParking); } });
         click(R.id.openMapButton, () -> showPage(R.id.navMap));
         click(R.id.updateLocationButton, () -> requestLocation(false));
         click(R.id.saveNotesButton, () -> saveDetails(true));
@@ -203,10 +220,15 @@ public class MainActivity extends AppCompatActivity {
             findViewById(R.id.addPermitButton).setEnabled(state != null);
         }
         if (currentTab == R.id.navParking) {
+            text(R.id.parkingSummaryText, details);
+            View edit = findViewById(R.id.editParkingButton);
+            if (edit != null) edit.setEnabled(location != null);
+            View directions = findViewById(R.id.navigateButton);
+            if (directions != null) directions.setEnabled(location != null);
             boolean exists = location != null;
             for (int id : new int[]{R.id.notesInput, R.id.levelInput, R.id.spotInput,
                     R.id.saveNotesButton, R.id.selectPhotoButton, R.id.takePhotoButton, R.id.endParkingButton})
-                findViewById(id).setEnabled(exists);
+                if (findViewById(id) != null) findViewById(id).setEnabled(exists);
             if (editorLocationId != (exists ? location.id : 0)) {
                 editorLocationId = exists ? location.id : 0;
                 text(R.id.notesInput, exists ? location.notes : "");
@@ -248,7 +270,7 @@ public class MainActivity extends AppCompatActivity {
         String spot = ((EditText) findViewById(R.id.spotInput)).getText().toString().trim();
         ParkingLocation old = current();
         if (old != null && old.notes.equals(notes) && old.garageLevel.equals(level) && old.parkingSpot.equals(spot)) {
-            if (notify) message("Parking details are up to date.");
+            if (notify) { editingParking = false; showPage(R.id.navParking); message("Parking details are up to date."); }
             return;
         }
         long id = editorLocationId;
@@ -260,7 +282,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }, error -> {
             if (error != null) message("Could not save parking details. Please try again.");
-            else if (notify) message("Parking details saved.");
+            else if (notify && !isDestroyed()) { editingParking = false; showPage(R.id.navParking); message("Parking details saved."); }
         });
     }
 
@@ -336,7 +358,7 @@ public class MainActivity extends AppCompatActivity {
             resolveAddress(savedId[0], latitude, longitude);
         });
     }
-    private void manualLocation() { manualLocation(true); }
+    private void manualLocation() { parkingRegistration.launch(new Intent(this, ParkingRegistrationActivity.class).putExtra("manual", true)); }
     private void manualLocation(boolean create) {
         if (state == null) return;
         long existingId = current() == null ? 0 : current().id;
@@ -605,6 +627,7 @@ public class MainActivity extends AppCompatActivity {
     @Override public void onLowMemory() { super.onLowMemory(); parkingMap.lowMemory(); }
     @Override protected void onSaveInstanceState(Bundle out) {
         persistDetails();
+        out.putBoolean("editingParking", editingParking);
         out.putInt("tab", currentTab); out.putLong("photoLocation", photoLocationId); out.putBoolean("newParking", newParking);
         if (cameraFile != null) out.putString("cameraFile", cameraFile.getAbsolutePath());
         super.onSaveInstanceState(out);

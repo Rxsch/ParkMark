@@ -40,4 +40,5 @@
     <string name="parking">Parking</string>
     <string name="timer">Timer</string>
     <string name="map">Map</string>
+    <string name="edit_parking">Edit parking</string>
 </resources>

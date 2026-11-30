@@ -42,7 +42,7 @@ public class ParkingFlowTest {
     @Test public void emptyTabsAreSafeAndShowNoFictitiousParking() throws Exception {
         assertEquals("No parking location saved", ((TextView) activity.findViewById(R.id.addressText)).getText().toString());
         tab(R.id.navParking);
-        assertFalse(activity.findViewById(R.id.saveNotesButton).isEnabled());
+        assertFalse(activity.findViewById(R.id.editParkingButton).isEnabled());
         tab(R.id.navMap);
         assertFalse(activity.findViewById(R.id.navigateButton).isEnabled());
         tab(R.id.navTimer);
@@ -58,6 +58,7 @@ public class ParkingFlowTest {
         }, null);
         flush();
         tab(R.id.navParking);
+        activity.findViewById(R.id.editParkingButton).performClick();
         ((EditText) activity.findViewById(R.id.notesInput)).setText("Near the elevator");
         ((EditText) activity.findViewById(R.id.levelInput)).setText("3");
         tab(R.id.navHome);
@@ -71,5 +72,52 @@ public class ParkingFlowTest {
         flush();
         tab(R.id.navHome);
         assertFalse(((TextView) activity.findViewById(R.id.parkingDetailsText)).getText().toString().contains("Near the elevator"));
+    }
+    // Merely opening a draft must not replace the existing parking session.
+    @Test public void registrationCommitsOnlyAfterConfirmation() throws Exception {
+        ParkRepository.get(activity).change(dao -> {
+            ParkingLocation old = new ParkingLocation();
+            old.address = "Previous garage"; old.savedAt = 1;
+            dao.insertLocation(old);
+        }, null);
+        flush();
+        android.os.Bundle draft = new android.os.Bundle();
+        draft.putBoolean("coordinates", true);
+        draft.putDouble("lat", 28.6024); draft.putDouble("lon", -81.2001);
+        ActivityController<ParkingRegistrationActivity> form = Robolectric
+                .buildActivity(ParkingRegistrationActivity.class).create(draft).start().resume().visible();
+        try {
+            assertEquals("Previous garage", ParkRepository.get(activity).state().getValue().current.address);
+            ParkingRegistrationActivity editor = form.get();
+            ((EditText) editor.findViewById(R.id.levelInput)).setText("2");
+            ((EditText) editor.findViewById(R.id.notesInput)).setText("Near elevator");
+            editor.findViewById(R.id.saveNotesButton).performClick();
+            flush(); flush();
+            ParkingState saved = ParkRepository.get(activity).state().getValue();
+            assertEquals(2, saved.locations.size());
+            assertEquals("2", saved.current.garageLevel);
+            assertEquals("Near elevator", saved.current.notes);
+            assertEquals(28.6024, saved.current.latitude, 0.000001);
+            assertTrue(editor.isFinishing());
+            tab(R.id.navHome);
+            assertTrue(((TextView) activity.findViewById(R.id.parkingDetailsText)).getText().toString().contains("Near elevator"));
+            tab(R.id.navParking);
+            assertNull(activity.findViewById(R.id.notesInput));
+            assertTrue(((TextView) activity.findViewById(R.id.parkingSummaryText)).getText().toString().contains("Near elevator"));
+        } finally { form.pause().stop().destroy(); }
+    }
+
+    // Leaving an unfinished form preserves both the current session and its history.
+    @Test public void abandonedRegistrationDoesNotCreateParking() throws Exception {
+        android.os.Bundle draft = new android.os.Bundle();
+        draft.putBoolean("coordinates", true);
+        draft.putDouble("lat", 28.6); draft.putDouble("lon", -81.2);
+        int before = ParkRepository.get(activity).state().getValue().locations.size();
+        ActivityController<ParkingRegistrationActivity> form = Robolectric
+                .buildActivity(ParkingRegistrationActivity.class).create(draft).start().resume();
+        form.get().finish();
+        form.pause().stop().destroy();
+        flush();
+        assertEquals(before, ParkRepository.get(activity).state().getValue().locations.size());
     }
 }
