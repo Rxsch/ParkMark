@@ -32,10 +32,10 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 
 | Screen / action | Behavior |
 | --- | --- |
-| Home location button | Opens a New parking form with GPS/manual coordinates, optional camera/gallery photos, level, space, and notes. Save Parking commits the complete session and returns Home. Cancelling keeps the previous parking unchanged. |
-| Parking tab | Shows the current saved address, photo gallery, and details. Edit parking opens the editing form; Save Details returns to the summary. |
+| Home location button | Opens a New parking form with GPS/manual coordinates, up to five optional camera/gallery photos, garage name, level, space, and notes. Save Parking commits the complete session and returns Home, which shows the current parking details and a shortcut to its photos. Cancelling keeps the previous parking unchanged. |
+| Parking tab | Shows the current saved address, every saved photo as a tappable thumbnail, and separate garage name and level details. Edit parking opens the editing form; Save Details returns to the summary. |
 | Update Location | Refreshes the existing session's coordinates and address while preserving its details, photos, and timer. |
-| Photos | Takes a camera photo or imports an image, stores a private resized copy, browses multiple photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
+| Photos | Tap + to take a camera photo or import an image (up to five per parking spot), stores a private resized copy, browses all photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
 | Finish Parking | Ends the current session, cancels its alarms, and retains its history. |
 | Set / Extend time | Saves a real expiration time, an advance reminder, and a per-timer notification preference. Extending adds minutes to a future deadline or starts from now if expired. |
 | Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. Dates remain saved after closing the app. |
@@ -53,7 +53,7 @@ A timer or permit is a reminder record. It **does not purchase, pay for, or rene
 - New photos live in `files/photos/`. Camera capture uses a `FileProvider` limited to `cache/camera/`; no broad photo-library permission is needed.
 - `Reminders` reconciles persisted deadlines after writes, app resume, device reboot, app replacement, clock changes, and exact-alarm permission changes. Notification delivery flags prevent repeats. A delayed wake-up sends an expiry notice instead of an obsolete advance warning.
 - `ParkingMap` manages the embedded map lifecycle as tabs change. GPS uses a cancellable fresh-location request; late results cannot replace a later manual selection. Address lookup is optional and falls back to valid coordinates when offline.
-- Room's version 1 schema is checked in under `app/schemas`. Future schema changes should increment the database version and add a migration; destructive migration is not enabled.
+- Room's version 1 and 2 schemas are checked in under `app/schemas`. Version 2 adds a separate garage name while preserving existing garage/level text, parking history and photos. Future schema changes should increment the database version and add a migration; destructive migration is not enabled.
 
 Important code sections include English comments explaining their responsibilities.
 
