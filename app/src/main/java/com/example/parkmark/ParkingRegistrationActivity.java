@@ -229,7 +229,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
     }
     private void busy(boolean value) {
         for (int id : new int[]{R.id.saveNotesButton, R.id.updateLocationButton, R.id.selectPhotoButton,
-                R.id.takePhotoButton, R.id.levelInput, R.id.spotInput, R.id.notesInput})
+                R.id.takePhotoButton, R.id.garageNameInput, R.id.levelInput, R.id.spotInput, R.id.notesInput})
             findViewById(id).setEnabled(!value);
         ((TextView) findViewById(R.id.saveNotesButton)).setText(value ? "Saving…" : "Save Parking");
         preview();
@@ -245,6 +245,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         ParkingLocation parking = new ParkingLocation();
         parking.latitude = latitude; parking.longitude = longitude;
         parking.address = String.format(Locale.US, "%.6f, %.6f", latitude, longitude);
+        parking.garageName = input(R.id.garageNameInput);
         parking.garageLevel = input(R.id.levelInput); parking.parkingSpot = input(R.id.spotInput);
         parking.notes = input(R.id.notesInput); parking.savedAt = System.currentTimeMillis();
         ArrayList<String> selected = new ArrayList<>(sources);

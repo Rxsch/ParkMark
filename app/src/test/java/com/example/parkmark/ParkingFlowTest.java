@@ -60,12 +60,14 @@ public class ParkingFlowTest {
         tab(R.id.navParking);
         activity.findViewById(R.id.editParkingButton).performClick();
         ((EditText) activity.findViewById(R.id.notesInput)).setText("Near the elevator");
+        ((EditText) activity.findViewById(R.id.garageNameInput)).setText("Garage B");
         ((EditText) activity.findViewById(R.id.levelInput)).setText("3");
         tab(R.id.navHome);
         flush();
         String summary = ((TextView) activity.findViewById(R.id.parkingDetailsText)).getText().toString();
         assertTrue(summary.contains("Near the elevator"));
-        assertTrue(summary.contains("Garage / level: 3"));
+        assertTrue(summary.contains("Garage: Garage B"));
+        assertTrue(summary.contains("Level: 3"));
         tab(R.id.navParking);
         activity.findViewById(R.id.editParkingButton).performClick();
         ((EditText) activity.findViewById(R.id.notesInput)).setText("");
@@ -90,12 +92,14 @@ public class ParkingFlowTest {
         try {
             assertEquals("Previous garage", ParkRepository.get(activity).state().getValue().current.address);
             ParkingRegistrationActivity editor = form.get();
+            ((EditText) editor.findViewById(R.id.garageNameInput)).setText("Garage C");
             ((EditText) editor.findViewById(R.id.levelInput)).setText("2");
             ((EditText) editor.findViewById(R.id.notesInput)).setText("Near elevator");
             editor.findViewById(R.id.saveNotesButton).performClick();
             flush(); flush();
             ParkingState saved = ParkRepository.get(activity).state().getValue();
             assertEquals(2, saved.locations.size());
+            assertEquals("Garage C", saved.current.garageName);
             assertEquals("2", saved.current.garageLevel);
             assertEquals("Near elevator", saved.current.notes);
             assertEquals(28.6024, saved.current.latitude, 0.000001);

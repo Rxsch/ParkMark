@@ -1,6 +1,7 @@
 package com.example.parkmark.data;
 
 import androidx.annotation.NonNull;
+import androidx.room.ColumnInfo;
 import androidx.room.Entity;
 import androidx.room.ForeignKey;
 import androidx.room.Index;
@@ -16,6 +17,7 @@ public class ParkingLocation {
     public double latitude;
     public double longitude;
     @NonNull public String address = "";
+    @NonNull @ColumnInfo(defaultValue = "''") public String garageName = "";
     @NonNull public String garageLevel = "";
     @NonNull public String parkingSpot = "";
     @NonNull public String notes = "";

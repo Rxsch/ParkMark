@@ -226,12 +226,13 @@ public class MainActivity extends AppCompatActivity {
             View directions = findViewById(R.id.navigateButton);
             if (directions != null) directions.setEnabled(location != null);
             boolean exists = location != null;
-            for (int id : new int[]{R.id.notesInput, R.id.levelInput, R.id.spotInput,
+            for (int id : new int[]{R.id.notesInput, R.id.garageNameInput, R.id.levelInput, R.id.spotInput,
                     R.id.saveNotesButton, R.id.selectPhotoButton, R.id.takePhotoButton, R.id.endParkingButton})
                 if (findViewById(id) != null) findViewById(id).setEnabled(exists);
             if (editorLocationId != (exists ? location.id : 0)) {
                 editorLocationId = exists ? location.id : 0;
                 text(R.id.notesInput, exists ? location.notes : "");
+                text(R.id.garageNameInput, exists ? location.garageName : "");
                 text(R.id.levelInput, exists ? location.garageLevel : "");
                 text(R.id.spotInput, exists ? location.parkingSpot : "");
                 photoIndex = 0;
@@ -247,7 +248,12 @@ public class MainActivity extends AppCompatActivity {
 
     private static String details(ParkingLocation location) {
         StringBuilder value = new StringBuilder();
-        if (!location.garageLevel.isEmpty()) value.append("Garage / level: ").append(location.garageLevel);
+        if (!location.garageName.isEmpty()) value.append("Garage: ").append(location.garageName);
+        if (!location.garageLevel.isEmpty()) {
+            if (value.length() > 0) value.append(" • Level: ");
+            else value.append("Garage / level: "); // Preserve the combined text from older records.
+            value.append(location.garageLevel);
+        }
         if (!location.parkingSpot.isEmpty()) {
             if (value.length() > 0) value.append(" • ");
             value.append("Spot ").append(location.parkingSpot);
@@ -266,10 +272,11 @@ public class MainActivity extends AppCompatActivity {
         EditText input = findViewById(R.id.notesInput);
         if (input == null) return;
         String notes = input.getText().toString().trim();
+        String garage = ((EditText) findViewById(R.id.garageNameInput)).getText().toString().trim();
         String level = ((EditText) findViewById(R.id.levelInput)).getText().toString().trim();
         String spot = ((EditText) findViewById(R.id.spotInput)).getText().toString().trim();
         ParkingLocation old = current();
-        if (old != null && old.notes.equals(notes) && old.garageLevel.equals(level) && old.parkingSpot.equals(spot)) {
+        if (old != null && old.notes.equals(notes) && old.garageName.equals(garage) && old.garageLevel.equals(level) && old.parkingSpot.equals(spot)) {
             if (notify) { editingParking = false; showPage(R.id.navParking); message("Parking details are up to date."); }
             return;
         }
@@ -277,7 +284,7 @@ public class MainActivity extends AppCompatActivity {
         repository.change(dao -> {
             ParkingLocation location = dao.location(id);
             if (location != null) {
-                location.notes = notes; location.garageLevel = level; location.parkingSpot = spot;
+                location.notes = notes; location.garageName = garage; location.garageLevel = level; location.parkingSpot = spot;
                 dao.updateLocation(location);
             }
         }, error -> {

@@ -26,7 +26,8 @@
     <string name="next">Next</string>
     <string name="photo_retention">Photo retention</string>
     <string name="remove_photo">Remove photo</string>
-    <string name="garage_level">Garage name and level</string>
+    <string name="garage_name">Garage name (optional)</string>
+    <string name="garage_level">Garage level (optional)</string>
     <string name="e_g_3">e.g. 3</string>
     <string name="parking_spot_row">Parking spot / row</string>
     <string name="e_g_row_c_space_24">e.g. Row C, space 24</string>
@@ -41,5 +42,5 @@
     <string name="timer">Timer</string>
     <string name="map">Map</string>
     <string name="edit_parking">Edit parking</string>
-    <string name="garage_name_level_hint">e.g. Garage B, Level 3</string>
+    <string name="garage_name_hint">e.g. Garage B</string>
 </resources>
