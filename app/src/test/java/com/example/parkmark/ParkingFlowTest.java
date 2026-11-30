@@ -67,6 +67,7 @@ public class ParkingFlowTest {
         assertTrue(summary.contains("Near the elevator"));
         assertTrue(summary.contains("Level 3"));
         tab(R.id.navParking);
+        activity.findViewById(R.id.editParkingButton).performClick();
         ((EditText) activity.findViewById(R.id.notesInput)).setText("");
         activity.findViewById(R.id.saveNotesButton).performClick();
         flush();
