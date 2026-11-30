@@ -5,9 +5,9 @@ Use a Google Play / Google APIs AVD, or an Android phone. Configure a Maps SDK k
 ## Parking and data persistence
 
 1. Launch a fresh installation. Visit all four tabs and verify no fabricated address, timer, permit, or car photo appears. Map navigation and parking-detail saves must be unavailable until a location is saved.
-2. On Home, tap the location button. Grant precise or approximate location permission. Verify that Parking opens and displays a saved address or coordinates.
-3. Enter a garage level, parking spot, and notes. Save. Switch Home → Parking and verify the details remain. Clear notes and save again to confirm empty notes are supported.
-4. Add two photos, one from the camera and one from the picker. Browse Previous/Next. Close and reopen ParkMark; confirm both photos remain. Delete the source gallery image and confirm the imported private copy remains.
+2. On Home, tap the location button. Grant precise or approximate location permission. Verify that New parking opens and displays draft coordinates. The previous current parking must remain unchanged until Save Parking is pressed.
+3. Add optional photos, garage level, parking spot, and notes. Press Save Parking. Verify Home shows the new current parking, then open Parking to see its summary. Use Edit parking to change or clear notes. Cancel another new registration and verify the saved parking remains unchanged.
+4. Use Edit parking to add two photos, one from the camera and one from the picker. Browse Previous/Next. Close and reopen ParkMark; confirm both photos remain. Delete the source gallery image and confirm the imported private copy remains.
 5. Move the emulator location and tap Update Location. Verify that the new coordinates appear on the map and that the session's existing details and photos remain.
 6. Finish Parking, save a different location, then open Menu → Parking history. Check both sessions, their independent notes, historical photos, and walking directions.
 7. Deny location permission or switch off GPS. Confirm the app explains the problem and offers manual coordinates without crashing. Test negative longitude and `0` as valid coordinate values; reject out-of-range coordinates.
@@ -41,6 +41,7 @@ Use a Google Play / Google APIs AVD, or an Android phone. Configure a Maps SDK k
 ## Automated verification in this change
 
 - Debug and unsigned release compilation were exercised in a Linux environment with JDK 21 and SDK 37.0.
-- JUnit / Robolectric cover 15 tests: database/migration/persistence (4), reminders/permits/retention (6), countdowns (2), activity tab/details flows (2), and private photo storage (1).
+- The original JUnit / Robolectric suite covered 15 tests: database/migration/persistence (4), reminders/permits/retention (6), countdowns (2), activity tab/details flows (2), and private photo storage (1).
 - Android Lint runs without blocking errors. Remaining warnings include existing unused sample artwork and version-update suggestions.
+- Registration regression tests additionally check that drafts do not create records and final confirmation updates Home and the Parking summary.
 - Live GPS, an external camera app, Google Maps authorization/tiles, reboot timing, and the AVD submission recording are not claimed as automated test coverage.

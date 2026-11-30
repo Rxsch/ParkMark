@@ -32,8 +32,8 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 
 | Screen / action | Behavior |
 | --- | --- |
-| Home location button | Saves a fresh GPS position as a new parking session and opens Parking for details. Previous sessions remain in history. |
-| Parking details | Saves garage level, parking spot/row, and optional notes. Edits also persist when leaving the screen. Notes can be cleared. |
+| Home location button | Opens a New parking form with GPS/manual coordinates, optional camera/gallery photos, level, space, and notes. Save Parking commits the complete session and returns Home. Cancelling keeps the previous parking unchanged. |
+| Parking tab | Shows the current saved address, photo gallery, and details. Edit parking opens the editing form; Save Details returns to the summary. |
 | Update Location | Refreshes the existing session's coordinates and address while preserving its details, photos, and timer. |
 | Photos | Takes a camera photo or imports an image, stores a private resized copy, browses multiple photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
 | Finish Parking | Ends the current session, cancels its alarms, and retains its history. |
