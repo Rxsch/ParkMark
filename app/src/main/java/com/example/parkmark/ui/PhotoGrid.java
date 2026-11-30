@@ -28,7 +28,7 @@ public final class PhotoGrid {
     public static void render(Activity activity, LinearLayout grid, List<String> sources,
             boolean enabled, Runnable add, IntConsumer remove, IntConsumer select) {
         grid.removeAllViews();
-        int tiles = sources.size() + (sources.size() < ParkingPhotos.MAX ? 1 : 0);
+        int tiles = sources.size() + (add != null && sources.size() < ParkingPhotos.MAX ? 1 : 0);
         LinearLayout row = null;
         for (int i = 0; i < tiles; i++) {
             if (i % 3 == 0) {
@@ -65,6 +65,7 @@ public final class PhotoGrid {
                     new MaterialAlertDialogBuilder(activity).setTitle("Photo " + (index + 1))
                             .setView(full).setPositiveButton("Close", null).show();
                 });
+                if (remove == null) continue; // The saved parking summary is read-only.
                 MaterialButton delete = new MaterialButton(activity);
                 delete.setText("×"); delete.setTextSize(22); delete.setPadding(0, 0, 0, 0);
                 delete.setMinWidth(0); delete.setMinimumWidth(0);

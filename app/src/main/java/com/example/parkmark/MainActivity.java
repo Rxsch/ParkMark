@@ -159,6 +159,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.menuButton).setOnClickListener(this::showMenu);
         click(R.id.parkButton, () -> parkingRegistration.launch(new Intent(this, ParkingRegistrationActivity.class)));
         click(R.id.editParkingButton, () -> { if (requireParking()) { editingParking = true; showPage(R.id.navParking); } });
+        click(R.id.viewParkingButton, () -> showPage(R.id.navParking));
         click(R.id.openMapButton, () -> showPage(R.id.navMap));
         click(R.id.updateLocationButton, () -> requestLocation(false));
         click(R.id.saveNotesButton, () -> saveDetails(true));
@@ -214,6 +215,13 @@ public class MainActivity extends AppCompatActivity {
         text(R.id.extendTimeButton, state != null && state.timer != null ? "Extend time" : "Set timer");
         text(R.id.locationStatusText, locating ? "Finding your location…" : "Tap to save a new parking spot");
         updateClock();
+        View viewParking = findViewById(R.id.viewParkingButton);
+        if (viewParking != null) {
+            viewParking.setVisibility(location != null ? View.VISIBLE : View.GONE);
+            int count = state == null ? 0 : state.photos.size();
+            text(R.id.viewParkingButton, count == 0 ? getString(R.string.view_current_parking)
+                    : getResources().getQuantityString(R.plurals.view_parking_with_photos, count, count));
+        }
         if (currentTab == R.id.navTimer) {
             alerts.renderStatus(state);
             permits.render(state == null ? java.util.Collections.emptyList() : state.permits);
@@ -464,38 +472,35 @@ public class MainActivity extends AppCompatActivity {
     }
     private void renderPhoto() {
         if (currentTab != R.id.navParking || isDestroyed()) return;
-        ImageView image = findViewById(R.id.parkingPhoto);
-        int count = state == null ? 0 : state.photos.size();
-        photoIndex = Math.max(0, Math.min(photoIndex, count - 1));
-        text(R.id.photoCountText, count == 0 ? "No parking photos yet" : "Photo " + (photoIndex + 1) + " of " + count);
-        findViewById(R.id.previousPhotoButton).setEnabled(photoIndex > 0);
-        findViewById(R.id.nextPhotoButton).setEnabled(photoIndex + 1 < count);
-        findViewById(R.id.removePhotoButton).setEnabled(count > 0);
-        findViewById(R.id.photoRetentionButton).setEnabled(count > 0);
         android.widget.LinearLayout grid = findViewById(R.id.photoGrid);
-        if (grid != null) {
-            java.util.List<String> sources = new java.util.ArrayList<>();
-            if (state != null) for (ParkingPhoto item : state.photos) sources.add(item.uri);
+        if (grid == null) return;
+        java.util.List<String> sources = new java.util.ArrayList<>();
+        if (state != null) for (ParkingPhoto item : state.photos) sources.add(item.uri);
+        int count = sources.size();
+        photoIndex = Math.max(0, Math.min(photoIndex, count - 1));
+        if (editingParking) {
+            findViewById(R.id.photoRetentionButton).setEnabled(count > 0);
             text(R.id.photoCountText, count + " / 5 photos" + (count >= ParkingPhotos.MAX ? " • Limit reached" : " • Tap + to add"));
             com.example.parkmark.ui.PhotoGrid.render(this, grid, sources, current() != null,
                     this::addParkingPhoto, index -> { photoIndex = index; removePhoto(); }, index -> photoIndex = index);
-            return;
+        } else {
+            text(R.id.photoCountText, count == 0 ? getString(R.string.no_parking_photos_yet)
+                    : getResources().getQuantityString(R.plurals.saved_parking_photos, count, count));
+            com.example.parkmark.ui.PhotoGrid.render(this, grid, sources, true,
+                    null, null, index -> { photoIndex = index; renderPhotoRetentionStatus(); });
+            renderPhotoRetentionStatus();
         }
-        Object token = new Object(); image.setTag(token);
-        image.setImageResource(R.drawable.ic_car);
-        if (count == 0) return;
-        ParkingPhoto photo = state.photos.get(photoIndex);
-        text(R.id.photoCountText, "Photo " + (photoIndex + 1) + " of " + count
-                + (photo.deleteAfter > 0 ? " • Auto-removes " + TimeText.dateTime(photo.deleteAfter) : " • Kept until removed"));
-        PHOTOS.execute(() -> {
-            try {
-                Bitmap bitmap = PhotoStorage.decode(getApplicationContext(), photo.uri, 1024);
-                runOnUiThread(() -> {
-                    if (!isDestroyed() && image.getTag() == token) image.setImageBitmap(bitmap);
-                    else bitmap.recycle();
-                });
-            } catch (Exception ignored) { /* A removed legacy gallery image falls back to the car icon. */ }
-        });
+    }
+    private void renderPhotoRetentionStatus() {
+        TextView status = findViewById(R.id.photoRetentionStatus);
+        if (status == null) return;
+        boolean exists = state != null && !state.photos.isEmpty();
+        status.setVisibility(exists ? View.VISIBLE : View.GONE);
+        if (exists) {
+            ParkingPhoto photo = state.photos.get(photoIndex);
+            status.setText("Photo " + (photoIndex + 1)
+                    + (photo.deleteAfter > 0 ? " • Auto-removes " + TimeText.dateTime(photo.deleteAfter) : " • Kept until removed"));
+        }
     }
     // Let the user choose retention for an app-owned photo without affecting the gallery original.
     private void photoRetention() {

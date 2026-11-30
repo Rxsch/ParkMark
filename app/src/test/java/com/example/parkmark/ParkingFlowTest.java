@@ -40,6 +40,7 @@ public class ParkingFlowTest {
     }
 
     @Test public void emptyTabsAreSafeAndShowNoFictitiousParking() throws Exception {
+        assertEquals(android.view.View.GONE, activity.findViewById(R.id.viewParkingButton).getVisibility());
         assertEquals("No parking location saved", ((TextView) activity.findViewById(R.id.addressText)).getText().toString());
         tab(R.id.navParking);
         assertFalse(activity.findViewById(R.id.editParkingButton).isEnabled());
@@ -156,6 +157,7 @@ public class ParkingFlowTest {
     @Test public void existingParkingRejectsSixthPhotoAndAcceptsReplacement() throws Exception {
         long[] id = new long[1];
         ParkRepository.get(activity).change(dao -> {
+            dao.endCurrent();
             ParkingLocation location = new ParkingLocation();
             id[0] = dao.insertLocation(location);
             for (int i = 0; i < 5; i++) {
@@ -171,6 +173,7 @@ public class ParkingFlowTest {
         }, failure::set);
         flush();
         assertNotNull(failure.get());
+        assertEquals(id[0], ParkRepository.get(activity).state().getValue().current.id);
         assertEquals(5, ParkRepository.get(activity).state().getValue().photos.size());
         ParkRepository.get(activity).change(dao -> {
             dao.deletePhoto(dao.photos(id[0]).get(0).id);
@@ -179,6 +182,18 @@ public class ParkingFlowTest {
         }, null);
         flush();
         assertEquals(5, ParkRepository.get(activity).state().getValue().photos.size());
+        tab(R.id.navHome);
+        TextView shortcut = activity.findViewById(R.id.viewParkingButton);
+        assertEquals(android.view.View.VISIBLE, shortcut.getVisibility());
+        assertTrue(shortcut.getText().toString().contains("5 photos"));
+        shortcut.performClick();
+        assertNotNull(activity.findViewById(R.id.editParkingButton));
+        assertEquals("5 saved photos", ((TextView) activity.findViewById(R.id.photoCountText)).getText().toString());
+        android.widget.LinearLayout grid = activity.findViewById(R.id.photoGrid);
+        assertEquals(2, grid.getChildCount());
+        android.widget.LinearLayout firstRow = (android.widget.LinearLayout) grid.getChildAt(0);
+        android.widget.FrameLayout firstPhoto = (android.widget.FrameLayout) firstRow.getChildAt(0);
+        assertEquals(1, firstPhoto.getChildCount()); // No remove button on the read-only summary.
     }
 
 }

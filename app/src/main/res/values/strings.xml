@@ -7,6 +7,15 @@
     <string name="save_parking_location">Save parking location</string>
     <string name="tap_to_save_a_new_parking_spot">Tap to save a new parking spot</string>
     <string name="current_parking">CURRENT PARKING</string>
+    <string name="view_current_parking">View current parking</string>
+    <plurals name="view_parking_with_photos">
+        <item quantity="one">View current parking · %d photo</item>
+        <item quantity="other">View current parking · %d photos</item>
+    </plurals>
+    <plurals name="saved_parking_photos">
+        <item quantity="one">%d saved photo</item>
+        <item quantity="other">%d saved photos</item>
+    </plurals>
     <string name="not_parked_yet">Not parked yet</string>
     <string name="no_timer_set">No timer set</string>
     <string name="no_parking_notes_added">No parking notes added</string>

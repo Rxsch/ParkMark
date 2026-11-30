@@ -10,17 +10,12 @@
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="24dp" android:orientation="vertical">
             <TextView android:id="@+id/parkingAddressText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textSize="22sp" android:textStyle="bold" android:textColor="#292929"/>
             <TextView android:id="@+id/parkingSummaryText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:textSize="18sp" android:textColor="#575757"/>
-            <ImageView android:id="@+id/parkingPhoto" android:layout_width="match_parent" android:layout_height="220dp" android:layout_marginTop="20dp" android:scaleType="fitCenter" android:contentDescription="@string/photo_of_your_parked_car"/>
-            <TextView android:id="@+id/photoCountText" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"/>
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-                <com.google.android.material.button.MaterialButton android:id="@+id/previousPhotoButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/previous"/>
-                <com.google.android.material.button.MaterialButton android:id="@+id/nextPhotoButton" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/next"/>
-            </LinearLayout>
+            <TextView android:id="@+id/photoCountText" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:textSize="16sp" android:textStyle="bold" android:textColor="#292929"/>
+            <LinearLayout android:id="@+id/photoGrid" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp"/>
+            <TextView android:id="@+id/photoRetentionStatus" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#575757" android:visibility="gone"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/editParkingButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/edit_parking"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/navigateButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/navigate_to_car"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/endParkingButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/finish_parking"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/photoRetentionButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/photo_retention"/>
-            <com.google.android.material.button.MaterialButton android:id="@+id/removePhotoButton" android:layout_width="match_parent" android:layout_height="wrap_content" android:visibility="gone" android:text="@string/remove_photo"/>
         </LinearLayout>
     </ScrollView>
     <com.google.android.material.bottomnavigation.BottomNavigationView android:id="@+id/bottomNavigation" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#FFFFFF" app:itemIconTint="@color/navigation_colors" app:labelVisibilityMode="unlabeled" app:menu="@menu/bottom_navigation_menu"/>
