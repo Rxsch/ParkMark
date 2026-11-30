@@ -88,6 +88,14 @@ public class ParkingFlowTest {
         android.os.Bundle draft = new android.os.Bundle();
         draft.putBoolean("coordinates", true);
         draft.putDouble("lat", 28.6024); draft.putDouble("lon", -81.2001);
+        java.io.File source = java.io.File.createTempFile("parking-photo-", ".jpg", activity.getCacheDir());
+        android.graphics.Bitmap photo = android.graphics.Bitmap.createBitmap(160, 100, android.graphics.Bitmap.Config.ARGB_8888);
+        try (java.io.FileOutputStream stream = new java.io.FileOutputStream(source)) {
+            assertTrue(photo.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, stream));
+        } finally { photo.recycle(); }
+        java.util.ArrayList<String> sources = new java.util.ArrayList<>();
+        sources.add(android.net.Uri.fromFile(source).toString());
+        draft.putStringArrayList("photos", sources);
         ActivityController<ParkingRegistrationActivity> form = Robolectric
                 .buildActivity(ParkingRegistrationActivity.class).create(draft).start().resume().visible();
         try {
@@ -104,9 +112,13 @@ public class ParkingFlowTest {
             assertEquals("2", saved.current.garageLevel);
             assertEquals("Near elevator", saved.current.notes);
             assertEquals(28.6024, saved.current.latitude, 0.000001);
+            assertEquals(1, saved.photos.size());
+            assertEquals(saved.current.id, saved.photos.get(0).locationId);
+            assertTrue(new java.io.File(activity.getFilesDir(), saved.photos.get(0).uri).exists());
             assertTrue(editor.isFinishing());
             tab(R.id.navHome);
             assertTrue(((TextView) activity.findViewById(R.id.parkingDetailsText)).getText().toString().contains("Near elevator"));
+            assertTrue(((TextView) activity.findViewById(R.id.viewParkingButton)).getText().toString().contains("1 photo"));
             tab(R.id.navParking);
             assertNull(activity.findViewById(R.id.notesInput));
             assertTrue(((TextView) activity.findViewById(R.id.parkingSummaryText)).getText().toString().contains("Near elevator"));

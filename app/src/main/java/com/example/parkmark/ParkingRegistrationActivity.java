@@ -125,6 +125,8 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         if (saved == null) {
             if (getIntent().getBooleanExtra("manual", false)) manualCoordinates();
             else requestLocation();
+        } else if (saved.getBoolean("locating") && !submission.saving) {
+            requestLocation();
         }
     }
 
@@ -154,14 +156,17 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
             CurrentLocationRequest options = new CurrentLocationRequest.Builder()
                     .setPriority(Priority.PRIORITY_HIGH_ACCURACY).setMaxUpdateAgeMillis(0).setDurationMillis(20_000).build();
             LocationServices.getFusedLocationProviderClient(this).getCurrentLocation(options, request.getToken())
-                    .addOnSuccessListener(this, location -> {
-                        if (pending != request || submission.saving) return;
+                    // A camera or gallery can temporarily stop the form; keep the GPS result.
+                    .addOnSuccessListener(location -> {
+                        if (isDestroyed() || isFinishing() || pending != request || submission.saving) return;
                         locating = false;
-                        if (location != null) { latitude = location.getLatitude(); longitude = location.getLongitude(); hasCoordinates = true; }
+                        if (location != null && LegacyParkingImporter.validCoordinates(location.getLatitude(), location.getLongitude())) {
+                            latitude = location.getLatitude(); longitude = location.getLongitude(); hasCoordinates = true;
+                        }
                         else message("GPS unavailable. Use Set location to enter coordinates.");
                         updateLocationText();
-                    }).addOnFailureListener(this, error -> {
-                        if (pending != request) return;
+                    }).addOnFailureListener(error -> {
+                        if (isDestroyed() || isFinishing() || pending != request || submission.saving) return;
                         locating = false; updateLocationText();
                         message("GPS unavailable. Use Set location to enter coordinates.");
                     });
@@ -239,7 +244,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
     private void save() {
         if (submission.saving) return;
         if (sources.size() > ParkingPhotos.MAX) { message("Remove photos until there are at most 5."); return; }
-        if (!hasCoordinates) { message("Set a location before saving."); return; }
+        if (!hasCoordinates || !LegacyParkingImporter.validCoordinates(latitude, longitude)) { message("Set a valid location before saving."); return; }
         if (request != null) request.cancel();
         locating = false;
         ParkingLocation parking = new ParkingLocation();
@@ -305,6 +310,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                 .setNegativeButton("Keep editing", null).setPositiveButton("Discard", (d, w) -> finish()).show();
     }
     @Override protected void onSaveInstanceState(Bundle out) {
+        out.putBoolean("locating", locating);
         out.putBoolean("coordinates", hasCoordinates); out.putDouble("lat", latitude); out.putDouble("lon", longitude);
         out.putStringArrayList("photos", sources);
         if (cameraFile != null) out.putString("camera", cameraFile.getAbsolutePath());
