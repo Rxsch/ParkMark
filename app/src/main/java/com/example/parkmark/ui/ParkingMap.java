@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.location.Location;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
@@ -12,7 +13,12 @@ import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import com.example.parkmark.data.LegacyParkingImporter;
 import com.example.parkmark.data.ParkingLocation;
+import com.google.android.gms.location.CurrentLocationRequest;
+import com.google.android.gms.location.LocationServices;
+import com.google.android.gms.location.Priority;
+import com.google.android.gms.tasks.CancellationTokenSource;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
 import com.google.android.gms.maps.MapView;
@@ -27,6 +33,7 @@ public final class ParkingMap {
     private boolean started;
     private boolean resumed;
     private ParkingLocation location;
+    private CancellationTokenSource navigationRequest;
     private long shownId = -1;
     private double shownLatitude = Double.NaN;
     private double shownLongitude = Double.NaN;
@@ -70,10 +77,7 @@ public final class ParkingMap {
     public void update(ParkingLocation current) {
         location = current;
         if (map == null) return;
-        boolean hasPermission = ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION)
-                == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(activity,
-                Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
-        try { map.setMyLocationEnabled(hasPermission); } catch (SecurityException ignored) { }
+        try { map.setMyLocationEnabled(hasLocationPermission()); } catch (SecurityException ignored) { }
         if (current == null) {
             map.clear();
             shownId = -1;
@@ -89,16 +93,70 @@ public final class ParkingMap {
         shownId = current.id; shownLatitude = current.latitude; shownLongitude = current.longitude;
     }
 
-    // Walking directions use the saved destination and need no location permission from ParkMark.
-    public static void navigate(AppCompatActivity activity, ParkingLocation location) {
-        if (location == null) {
+    private boolean hasLocationPermission() {
+        return ContextCompat.checkSelfPermission(activity, Manifest.permission.ACCESS_FINE_LOCATION)
+                == PackageManager.PERMISSION_GRANTED || ContextCompat.checkSelfPermission(activity,
+                Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    // Use the device's current location as the starting point, not the saved parking location
+    // or an external Maps app's possibly stale estimate. Do not modify the saved parking.
+    public void navigate(ParkingLocation destination) {
+        if (destination == null) {
             Toast.makeText(activity, "Save a parking location first.", Toast.LENGTH_SHORT).show();
             return;
         }
-        Uri uri = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
+        if (navigationRequest != null) return;
+        if (!hasLocationPermission()) {
+            openDirections(destination, null);
+            return;
+        }
+        CancellationTokenSource pending = new CancellationTokenSource();
+        navigationRequest = pending;
+        Toast.makeText(activity, "Finding your current location…", Toast.LENGTH_SHORT).show();
+        try {
+            CurrentLocationRequest request = new CurrentLocationRequest.Builder()
+                    .setPriority(Priority.PRIORITY_HIGH_ACCURACY)
+                    .setMaxUpdateAgeMillis(10_000)
+                    .setDurationMillis(8_000)
+                    .build();
+            LocationServices.getFusedLocationProviderClient(activity)
+                    .getCurrentLocation(request, pending.getToken())
+                    .addOnSuccessListener(activity, origin -> finishNavigation(pending, destination, origin))
+                    .addOnFailureListener(activity, error -> finishNavigation(pending, destination, null));
+        } catch (SecurityException error) {
+            finishNavigation(pending, destination, null);
+        }
+    }
+
+    private void finishNavigation(CancellationTokenSource pending, ParkingLocation destination, Location origin) {
+        if (pending != navigationRequest || activity.isDestroyed() || activity.isFinishing()) return;
+        navigationRequest = null;
+        openDirections(destination, origin);
+    }
+
+    private static boolean validOrigin(Location origin) {
+        return origin != null && LegacyParkingImporter.validCoordinates(origin.getLatitude(), origin.getLongitude());
+    }
+
+    // Maps URLs are supported by the native app and by a browser, without an extra Directions API key.
+    static Uri directionsUri(ParkingLocation destination, Location origin) {
+        Uri.Builder builder = Uri.parse("https://www.google.com/maps/dir/").buildUpon()
                 .appendQueryParameter("api", "1")
-                .appendQueryParameter("destination", location.latitude + "," + location.longitude)
-                .appendQueryParameter("travelmode", "walking").build();
+                .appendQueryParameter("destination", destination.latitude + "," + destination.longitude)
+                .appendQueryParameter("travelmode", "walking");
+        if (validOrigin(origin)) {
+            builder.appendQueryParameter("origin", origin.getLatitude() + "," + origin.getLongitude())
+                    .appendQueryParameter("dir_action", "navigate");
+        }
+        return builder.build();
+    }
+
+    private void openDirections(ParkingLocation destination, Location origin) {
+        if (!validOrigin(origin)) {
+            Toast.makeText(activity, "Current GPS location unavailable. Choose your starting point in Google Maps.", Toast.LENGTH_LONG).show();
+        }
+        Uri uri = directionsUri(destination, origin);
         Intent intent = new Intent(Intent.ACTION_VIEW, uri).setPackage("com.google.android.apps.maps");
         try { activity.startActivity(intent); }
         catch (ActivityNotFoundException missingMaps) {
@@ -112,7 +170,14 @@ public final class ParkingMap {
     public void start() { if (view != null && !started) { view.onStart(); started = true; } }
     public void resume() { if (view != null && !resumed) { view.onResume(); resumed = true; } }
     public void pause() { if (view != null && resumed) { view.onPause(); resumed = false; } }
-    public void stop() { pause(); if (view != null && started) { view.onStop(); started = false; } }
+    public void stop() {
+        if (navigationRequest != null) {
+            navigationRequest.cancel();
+            navigationRequest = null;
+        }
+        pause();
+        if (view != null && started) { view.onStop(); started = false; }
+    }
     public void destroy() { stop(); if (view != null) view.onDestroy(); view = null; map = null; shownId = -1; }
     public void lowMemory() { if (view != null) view.onLowMemory(); }
 }

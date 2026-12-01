@@ -169,7 +169,7 @@ public class MainActivity extends AppCompatActivity {
         click(R.id.nextPhotoButton, () -> { photoIndex++; renderPhoto(); });
         click(R.id.removePhotoButton, this::removePhoto);
         click(R.id.endParkingButton, this::endParking);
-        click(R.id.navigateButton, () -> ParkingMap.navigate(this, current()));
+        click(R.id.navigateButton, () -> parkingMap.navigate(current()));
         click(R.id.extendTimeButton, () -> alerts.timer(state));
         click(R.id.alertExtendTimeButton, () -> alerts.timer(state));
         click(R.id.cancelTimerButton, () -> alerts.cancelTimer(state));
@@ -544,7 +544,7 @@ public class MainActivity extends AppCompatActivity {
             ParkingLocation location = locations.get(which);
             new MaterialAlertDialogBuilder(this).setTitle(location.address)
                     .setMessage(TimeText.dateTime(location.savedAt) + "\n\n" + details(location))
-                    .setPositiveButton("Directions", (d, w) -> ParkingMap.navigate(this, location))
+                    .setPositiveButton("Directions", (d, w) -> parkingMap.navigate(location))
                     .setNeutralButton("Photos", (d, w) -> historyPhotos(location.id))
                     .setNegativeButton("Close", null).show();
         }).setNegativeButton("Close", null).show();
