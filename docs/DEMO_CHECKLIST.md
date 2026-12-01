@@ -33,7 +33,7 @@ Use a Google Play / Google APIs AVD, or an Android phone. Configure a Maps SDK k
 ## Maps and submission recording
 
 1. With a valid key, verify the embedded map centers on the saved car marker after saving and updating parking.
-2. Tap Navigate to Car and verify walking directions target the stored latitude/longitude. Test the browser fallback on a device without the Maps app.
+2. Save parking, then move the AVD to another nearby location without saving again. Tap Navigate to Car and verify the route starts at the new GPS location and ends at the stored latitude/longitude. Test the browser fallback on a device without the Maps app.
 3. Verify the UI with large text, the keyboard open, and a small phone screen. Bottom navigation should remain reachable and forms should scroll.
 4. Record the app's actual screens and permission interactions on the AVD. Include adding data, closing/reopening, and showing persistence.
 5. If your course requires separate project and recording ZIPs, exclude generated build folders, `local.properties`, real API keys, signing keys, and SDK folders from the project archive. Keep the Gradle wrapper and source files.

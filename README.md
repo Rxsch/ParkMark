@@ -26,7 +26,7 @@ Alternatively, set the `MAPS_API_KEY` environment variable before building. Envi
 
 Restrict the key to the package `com.example.parkmark` and the SHA-1 fingerprint printed by `./gradlew signingReport` (`.\gradlew.bat signingReport` on Windows). Each developer's debug certificate may have a different fingerprint. Configure each authorized fingerprint in Google Cloud.
 
-Without a configured key the Map tab displays an explanatory message. Saving coordinates, notes, photos, timers, and permits still works. **Navigate to Car** opens walking directions in Google Maps, with a browser fallback. A configured but invalid key must be corrected in Google Cloud; inspect Logcat for Google Maps authorization errors.
+Without a configured key the Map tab displays an explanatory message. Saving coordinates, notes, photos, timers, and permits still works. **Navigate to Car** uses a fresh device GPS fix as the starting point and opens walking directions to the saved parking coordinates in Google Maps, with a browser fallback. If the current location is unavailable, Maps can still select the starting point. A configured but invalid key must be corrected in Google Cloud; inspect Logcat for Google Maps authorization errors.
 
 ## Features
 
