@@ -3,6 +3,8 @@ package com.example.parkmark;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.location.Address;
@@ -91,6 +93,8 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                 R.id.removePhotoButton, R.id.endParkingButton}) findViewById(id).setVisibility(View.GONE);
         ((TextView) findViewById(R.id.saveNotesButton)).setText("Save Parking");
         ((TextView) findViewById(R.id.updateLocationButton)).setText("Set location");
+        findViewById(R.id.copyLocationButton).setVisibility(View.VISIBLE);
+        findViewById(R.id.copyLocationButton).setOnClickListener(v -> copyLocation());
         findViewById(R.id.updateLocationButton).setOnClickListener(v -> requestLocation());
         findViewById(R.id.selectPhotoButton).setOnClickListener(v -> {
             if (!canAddPhoto()) return;
@@ -129,6 +133,18 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                 : hasCoordinates ? String.format(Locale.US, "%.6f, %.6f", latitude, longitude)
                 : "Tap Set location to use your phone GPS.");
     }
+    // Copy a Google Maps directions link for the coordinates currently in the draft.
+    private void copyLocation() {
+        if (!hasCoordinates || !LegacyParkingImporter.validCoordinates(latitude, longitude)) {
+            message("Set your location before copying the link.");
+            return;
+        }
+        String link = "https://www.google.com/maps/search/?api=1&query=" + latitude + "," + longitude;
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(ClipData.newPlainText("Parking location", link));
+        Toast.makeText(this, "Location copied", Toast.LENGTH_SHORT).show();
+    }
+
     private boolean hasPermission() {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
