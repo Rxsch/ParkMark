@@ -163,11 +163,7 @@ public class MainActivity extends AppCompatActivity {
         click(R.id.editParkingButton, () -> { if (requireParking()) { editingParking = true; showPage(R.id.navParking); } });
         click(R.id.viewParkingButton, () -> showPage(R.id.navParking));
         click(R.id.openMapButton, () -> showPage(R.id.navMap));
-        View copyLocation = findViewById(R.id.copyLocationButton);
-        if (copyLocation != null) {
-            copyLocation.setVisibility(View.VISIBLE);
-            copyLocation.setOnClickListener(v -> copyLocation());
-        }
+        click(R.id.copyLocationButton, this::copyLocation);
         click(R.id.updateLocationButton, () -> requestLocation(false));
         click(R.id.saveNotesButton, () -> saveDetails(true));
         click(R.id.selectPhotoButton, this::choosePhoto);
@@ -222,6 +218,8 @@ public class MainActivity extends AppCompatActivity {
         text(R.id.extendTimeButton, state != null && state.timer != null ? "Modify time" : "Set timer");
         text(R.id.locationStatusText, locating ? "Finding your location…" : "Tap to save a new parking spot");
         updateClock();
+        View copyLocation = findViewById(R.id.copyLocationButton);
+        if (copyLocation != null) copyLocation.setVisibility(location != null ? View.VISIBLE : View.GONE);
         View viewParking = findViewById(R.id.viewParkingButton);
         if (viewParking != null) {
             viewParking.setVisibility(location != null ? View.VISIBLE : View.GONE);

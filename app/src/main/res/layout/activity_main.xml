@@ -188,6 +188,20 @@
                         app:icon="@drawable/ic_car"
                         app:iconTint="#FF8A00" />
 
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/copyLocationButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="@string/copy_location_link"
+                        android:textAllCaps="false"
+                        android:textColor="#FF8A00"
+                        android:visibility="gone"
+                        app:backgroundTint="#FFF3E6"
+                        app:cornerRadius="16dp"
+                        app:icon="@drawable/ic_location"
+                        app:iconTint="#FF8A00" />
+
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

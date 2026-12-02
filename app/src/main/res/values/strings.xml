@@ -52,4 +52,5 @@
     <string name="map">Map</string>
     <string name="edit_parking">Edit parking</string>
     <string name="garage_name_hint">e.g. Garage B</string>
+    <string name="copy_location_link">Copy location link</string>
 </resources>

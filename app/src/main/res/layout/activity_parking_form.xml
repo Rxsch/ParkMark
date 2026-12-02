@@ -60,15 +60,6 @@
 
             <TextView android:id="@+id/parkingAddressText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#292929" android:text="@string/no_parking_location_saved" />
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/copyLocationButton"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="Copy Google Maps link"
-                android:textAllCaps="false"
-                android:visibility="gone"
-                app:icon="@drawable/ic_location" />
-
-            <com.google.android.material.button.MaterialButton
                 android:id="@+id/updateLocationButton"
                 android:layout_width="160dp"
                 android:layout_height="64dp"
