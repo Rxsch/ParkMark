@@ -25,6 +25,7 @@ public final class PhotoGrid {
     private static int dp(Activity activity, int value) {
         return Math.round(value * activity.getResources().getDisplayMetrics().density);
     }
+    // Build photo tiles and the add button for the current screen.
     public static void render(Activity activity, LinearLayout grid, List<String> sources,
             boolean enabled, Runnable add, IntConsumer remove, IntConsumer select) {
         grid.removeAllViews();
@@ -80,6 +81,7 @@ public final class PhotoGrid {
         if (row != null) for (int i = tiles % 3; i > 0 && i < 3; i++)
             row.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
     }
+    // Decode thumbnails off the UI thread.
     private static void load(Activity activity, ImageView image, String source) {
         image.setTag(source);
         IMAGES.execute(() -> {

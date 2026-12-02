@@ -23,6 +23,7 @@ public final class Reminders {
     public static final String CHANNEL = "parking_reminders";
     private Reminders() { }
 
+    // Check both app permission and the reminder channel.
     public static boolean notificationsAvailable(Context context) {
         if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false;
         if (Build.VERSION.SDK_INT >= 26) {
@@ -31,9 +32,11 @@ public final class Reminders {
         }
         return true;
     }
+    // Check whether Android allows exact reminder timing.
     public static boolean preciseAlarmsAvailable(Context context) {
         return Build.VERSION.SDK_INT < 31 || context.getSystemService(AlarmManager.class).canScheduleExactAlarms();
     }
+    // Create the notification channel if it does not exist.
     private static void channel(Context context) {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationChannel channel = new NotificationChannel(CHANNEL, "Parking reminders", NotificationManager.IMPORTANCE_HIGH);
@@ -102,6 +105,7 @@ public final class Reminders {
         if (next > now) schedule(context, "cleanup", 0, false, next);
     }
 
+    // Give each reminder its own stable alarm identity.
     private static PendingIntent pending(Context context, String type, long id, boolean expired) {
         Intent intent = new Intent(context, ReminderReceiver.class).setAction(ACTION)
                 .setData(Uri.parse("parkmark://reminder/" + type + "/" + id + "/" + expired));
@@ -117,14 +121,17 @@ public final class Reminders {
             else alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent);
         } catch (SecurityException revoked) { alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, intent); }
     }
+    // Cancel both the advance warning and expiry alarm.
     private static void cancelAlarms(Context context, String type, long id) {
         AlarmManager alarms = context.getSystemService(AlarmManager.class);
         alarms.cancel(pending(context, type, id, false));
         alarms.cancel(pending(context, type, id, true));
     }
+    // Remove scheduled alarms and visible notifications.
     public static void cancel(Context context, String type, long id) {
         cancelAlarms(context, type, id); clearNotifications(context, type, id);
     }
+    // Dismiss both notifications for this timer or permit.
     public static void clearNotifications(Context context, String type, long id) {
         NotificationManagerCompat.from(context).cancel(type + ":" + id, 0);
         NotificationManagerCompat.from(context).cancel(type + ":" + id, 1);

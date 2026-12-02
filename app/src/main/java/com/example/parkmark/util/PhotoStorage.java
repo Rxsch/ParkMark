@@ -16,6 +16,7 @@ import java.util.UUID;
 public final class PhotoStorage {
     private PhotoStorage() { }
 
+    // Open either a private image file or a gallery URI.
     private static InputStream open(Context context, String source) throws IOException {
         if (source.startsWith("photos/")) return new java.io.FileInputStream(new File(context.getFilesDir(), source));
         InputStream stream = context.getContentResolver().openInputStream(Uri.parse(source));
