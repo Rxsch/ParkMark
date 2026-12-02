@@ -40,6 +40,7 @@ public final class ParkingMap {
 
     public ParkingMap(AppCompatActivity activity) { this.activity = activity; }
 
+    // Create the map preview or explain why it is unavailable.
     public void attach(FrameLayout container, ParkingLocation location) {
         this.location = location;
         if (!configured()) {
@@ -74,6 +75,7 @@ public final class ParkingMap {
         } catch (PackageManager.NameNotFoundException error) { return false; }
     }
 
+    // Move the map marker to the saved parking spot.
     public void update(ParkingLocation current) {
         location = current;
         if (map == null) return;
@@ -129,6 +131,7 @@ public final class ParkingMap {
         }
     }
 
+    // Ignore stale GPS results before opening directions.
     private void finishNavigation(CancellationTokenSource pending, ParkingLocation destination, Location origin) {
         if (pending != navigationRequest || activity.isDestroyed() || activity.isFinishing()) return;
         navigationRequest = null;
@@ -170,6 +173,7 @@ public final class ParkingMap {
     public void start() { if (view != null && !started) { view.onStart(); started = true; } }
     public void resume() { if (view != null && !resumed) { view.onResume(); resumed = true; } }
     public void pause() { if (view != null && resumed) { view.onPause(); resumed = false; } }
+    // Stop map updates and cancel a pending navigation request.
     public void stop() {
         if (navigationRequest != null) {
             navigationRequest.cancel();

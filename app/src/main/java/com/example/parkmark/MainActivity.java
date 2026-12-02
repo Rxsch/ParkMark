@@ -192,11 +192,13 @@ public class MainActivity extends AppCompatActivity {
         if (view != null) view.setText(value);
     }
     private ParkingLocation current() { return state == null ? null : state.current; }
+    // Stop actions that need a saved parking spot.
     private boolean requireParking() {
         if (current() != null) return true;
         message("Save a parking location first.");
         return false;
     }
+    // Replace the previous Toast so messages do not pile up.
     private void message(String text) {
         if (isDestroyed()) return;
         if (toast != null) toast.cancel();
@@ -259,6 +261,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // Build the short garage, level, and notes summary.
     private static String details(ParkingLocation location) {
         StringBuilder value = new StringBuilder();
         if (!location.garageName.isEmpty()) value.append("Garage: ").append(location.garageName);
@@ -280,6 +283,7 @@ public class MainActivity extends AppCompatActivity {
 
     // Persist edits by their location ID, never by whichever location happens to be active later.
     private void persistDetails() { saveDetails(false); }
+    // Save edited fields for the parking session being displayed.
     private void saveDetails(boolean notify) {
         if (repository == null || currentTab != R.id.navParking || editorLocationId <= 0) return;
         EditText input = findViewById(R.id.notesInput);
@@ -341,6 +345,7 @@ public class MainActivity extends AppCompatActivity {
                     });
         } catch (SecurityException error) { locating = false; renderState(); locationFailed(); }
     }
+    // Offer a retry when GPS cannot provide a location.
     private void locationFailed() {
         new MaterialAlertDialogBuilder(this).setTitle("Location unavailable")
                 .setMessage("Turn on Location in your device settings and try again.")
@@ -405,6 +410,7 @@ public class MainActivity extends AppCompatActivity {
         message("Maximum of 5 photos per parking spot. Remove one to add another.");
         return false;
     }
+    // Let the user choose the camera or gallery.
     private void addParkingPhoto() {
         if (!canAddParkingPhoto()) return;
         new MaterialAlertDialogBuilder(this).setTitle("Add parking photo")
@@ -412,12 +418,14 @@ public class MainActivity extends AppCompatActivity {
                     if (which == 0) takePhoto(); else choosePhoto();
                 }).show();
     }
+    // Open the gallery when another photo can be added.
     private void choosePhoto() {
         if (!canAddParkingPhoto()) return;
         photoLocationId = current().id;
         try { photoPicker.launch(new String[]{"image/*"}); }
         catch (ActivityNotFoundException missingPicker) { message("No photo picker is available on this device."); }
     }
+    // Give the camera a temporary file to write into.
     private void takePhoto() {
         if (!canAddParkingPhoto()) return;
         photoLocationId = current().id;
@@ -473,6 +481,7 @@ public class MainActivity extends AppCompatActivity {
             renderPhotoRetentionStatus();
         }
     }
+    // Show when the selected photo will be removed.
     private void renderPhotoRetentionStatus() {
         TextView status = findViewById(R.id.photoRetentionStatus);
         if (status == null) return;
@@ -529,6 +538,7 @@ public class MainActivity extends AppCompatActivity {
         menu.getMenu().add("Reminder settings").setOnMenuItemClickListener(item -> { alerts.settings(); return true; });
         menu.show();
     }
+    // List current and previous parking sessions.
     private void history() {
         if (state == null || state.locations.isEmpty()) { message("No parking history yet."); return; }
         List<ParkingLocation> locations = new java.util.ArrayList<>(state.locations);
@@ -557,6 +567,7 @@ public class MainActivity extends AppCompatActivity {
             });
         });
     }
+    // Browse photos from an earlier parking session.
     private void showHistoricalPhoto(List<ParkingPhoto> photos, int index) {
         ImageView image = new ImageView(this);
         image.setAdjustViewBounds(true);
@@ -579,6 +590,7 @@ public class MainActivity extends AppCompatActivity {
         });
     }
 
+    // Confirm before ending parking and canceling its reminders.
     private void endParking() {
         if (!requireParking()) return;
         new MaterialAlertDialogBuilder(this).setTitle("Finish this parking session?")
@@ -610,22 +622,27 @@ public class MainActivity extends AppCompatActivity {
         super.onResume(); parkingMap.resume(); handler.removeCallbacks(ticker); handler.post(ticker);
         repository.refresh(error -> { if (error != null) message("Could not refresh parking data."); });
     }
+    // Ask for notification permission on Android 13 and later.
     private void requestNotifications() {
         if (android.os.Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(this,
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED)
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS);
     }
+    // Open Alerts when the user taps a reminder.
     @Override protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent); setIntent(intent);
         if (intent.getBooleanExtra("openAlerts", false)) showPage(R.id.navTimer);
     }
+    // Save edits and pause the countdown and map.
     @Override protected void onPause() { persistDetails(); handler.removeCallbacks(ticker); parkingMap.pause(); super.onPause(); }
+    // Cancel location requests when this screen leaves view.
     @Override protected void onStop() {
         locationGeneration++;
         if (locationRequest != null) locationRequest.cancel();
         locating = false;
         parkingMap.stop(); super.onStop();
     }
+    // Release callbacks, GPS requests, and the map.
     @Override protected void onDestroy() {
         handler.removeCallbacks(ticker);
         if (locationRequest != null) locationRequest.cancel();
@@ -633,6 +650,7 @@ public class MainActivity extends AppCompatActivity {
         super.onDestroy();
     }
     @Override public void onLowMemory() { super.onLowMemory(); parkingMap.lowMemory(); }
+    // Remember the current tab and editor when Android recreates the screen.
     @Override protected void onSaveInstanceState(Bundle out) {
         persistDetails();
         out.putBoolean("editingParking", editingParking);

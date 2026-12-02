@@ -8,6 +8,7 @@ import java.util.concurrent.TimeUnit;
 public final class TimeText {
     private TimeText() { }
 
+    // Turn a deadline into a short countdown label.
     public static String remaining(long deadline, long now) {
         if (deadline <= 0) return "No timer set";
         if (deadline <= now) return "Expired";
@@ -16,6 +17,7 @@ public final class TimeText {
         return hours > 0 ? hours + "h " + minutes % 60 + "m left" : minutes + "m left";
     }
 
+    // Show how long ago the parking spot was saved.
     public static String saved(long savedAt, long now) {
         long minutes = Math.max(0, now - savedAt) / 60_000;
         if (minutes == 0) return "Saved just now";
@@ -24,6 +26,7 @@ public final class TimeText {
         return "Saved " + minutes / 1440 + "d ago";
     }
 
+    // Format a timestamp using the device locale.
     public static String dateTime(long time) {
         return DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(new Date(time));
     }

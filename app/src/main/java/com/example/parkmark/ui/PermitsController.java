@@ -82,6 +82,7 @@ public final class PermitsController {
             entry.getKey().setText(remaining(entry.getValue()));
     }
 
+    // Require a chosen end date and validate the permit reminder.
     public void edit(ParkingPermit existing) {
         FormDialog form = new FormDialog(activity);
         EditText name = form.text("Permit name", existing == null ? "" : existing.name);
@@ -147,6 +148,7 @@ public final class PermitsController {
         });
     }
 
+    // Confirm removal of the permit and its reminders.
     private void remove(ParkingPermit permit) {
         new MaterialAlertDialogBuilder(activity).setTitle("Remove " + permit.name + "?")
                 .setMessage("Its saved record and reminders will be removed from ParkMark.")
@@ -160,9 +162,11 @@ public final class PermitsController {
     }
     private int dp(int value) { return Math.round(value * activity.getResources().getDisplayMetrics().density); }
     private static String date(long value) { return DateFormat.getDateInstance(DateFormat.MEDIUM).format(new Date(value)); }
+    // Keep the permit valid until the end of its selected day.
     private static void endOfDay(Calendar date) {
         date.set(Calendar.HOUR_OF_DAY, 23); date.set(Calendar.MINUTE, 59); date.set(Calendar.SECOND, 59); date.set(Calendar.MILLISECOND, 999);
     }
+    // Format the permit expiry as today, days left, or expired.
     private static String remaining(long expiry) {
         long now = System.currentTimeMillis();
         if (expiry <= now) return "Expired";

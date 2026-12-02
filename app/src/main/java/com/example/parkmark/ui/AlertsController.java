@@ -32,6 +32,7 @@ public final class AlertsController {
         this.message = message; this.requestNotifications = requestNotifications;
     }
 
+    // Open the timer form and validate the selected adjustment before saving.
     public void timer(ParkingState state) {
         if (state == null || state.current == null) { message.accept("Save a parking location first."); return; }
         long locationId = state.current.id;
@@ -101,6 +102,7 @@ public final class AlertsController {
         });
     }
 
+    // Add one mutually exclusive timer action.
     private RadioButton timerMode(RadioGroup group, String text) {
         RadioButton button = new RadioButton(activity);
         button.setId(View.generateViewId());
@@ -109,6 +111,7 @@ public final class AlertsController {
         return button;
     }
 
+    // Confirm timer removal while keeping the parking spot.
     public void cancelTimer(ParkingState state) {
         if (state == null || state.current == null || state.timer == null) return;
         long locationId = state.current.id;
@@ -119,6 +122,7 @@ public final class AlertsController {
                 }, error -> message.accept(error == null ? "Timer canceled." : "Could not cancel the timer."))).show();
     }
 
+    // Show reminder permissions and the available timer actions.
     public void renderStatus(ParkingState state) {
         TextView status = activity.findViewById(R.id.reminderStatusText);
         if (status == null) return;

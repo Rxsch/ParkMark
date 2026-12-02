@@ -26,6 +26,7 @@ public final class FormDialog {
         scroll.addView(content);
     }
 
+    // Add a labeled input with a length limit.
     public EditText field(String label, String value, int inputType, int maxLength) {
         TextView title = new TextView(context);
         title.setText(label);
@@ -41,6 +42,7 @@ public final class FormDialog {
         return input;
     }
 
+    // Create a text field using the shared form defaults.
     public EditText text(String label, String value) {
         return field(label, value, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES, 250);
     }

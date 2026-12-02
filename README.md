@@ -41,14 +41,14 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 | Set / Modify time | Choose exactly one action: set total remaining time, add time, or remove time. Remaining time is capped at 24 hours; removal cannot exceed the time left. Editable defaults: 30 minutes and a reminder 10 minutes before expiry. |
 | Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. New permits require an explicit end date; the picker opens on today with no end date preselected in the form. Dates remain saved after closing the app. |
 | Map | Shows the current parked-car marker and opens walking directions to that exact coordinate. |
-| Menu | Opens parking history (including previous photos and directions), reminder settings. |
+| Menu | Opens parking history (including previous photos and directions) and reminder settings. |
 
 A timer or permit is a reminder record. It **does not purchase, pay for, or renew parking** with a parking provider.
 
 ## Data and architecture
 
 - **Room / SQLite** stores `users`, `parking_locations`, `photos`, `parking_timers`, and `parking_permits`, with indexed foreign keys and cascading child relationships. A unique `locationId` on the timer table enforces at most one timer per location.
-- A single **local profile** owns this device's locations and permits. The design does not specify a login/backend, so no online authentication or account synchronization is claimed.
+- An internal local user record owns this device's locations and permits; there is no profile menu or About page. The design does not specify a login/backend, so no online authentication or account synchronization is claimed.
 - `ParkRepository` serializes writes on one background executor and publishes database snapshots through `LiveData`. The UI never opens a database on its main thread.
 - `LegacyParkingImporter` imports a valid parking location, notes, save time, and photo URI from the earlier `ParkMarkParking` SharedPreferences once. Existing preferences are retained; new writes go to Room. Legacy gallery images still depend on the URI access granted by the old version; newly added images are copied privately.
 - New photos live in `files/photos/`. Camera capture uses a `FileProvider` limited to `cache/camera/`; no broad photo-library permission is needed.
@@ -85,3 +85,30 @@ On Windows PowerShell:
 - GitHub Actions runs the same checks and publishes the debug APK and test reports as workflow artifacts. CI builds use an empty Maps key.
 
 The automated suite uses JUnit and Robolectric to test database relationships, legacy import, persistence after database reopen, countdown boundaries, alarm scheduling/deduplication/cancellation, independent permit reminders, photo retention/private-copy persistence, and actual activity tab/edit flows. Robolectric is not an AVD: real GPS, camera apps, permission dialogs, Google Maps tiles, and reboot delivery still need device testing. See [the demonstration checklist](docs/DEMO_CHECKLIST.md).
+
+## Final assignment requirements
+
+| Requirement | Implementation | What to show in the video |
+| --- | --- | --- |
+| Portrait and landscape | Activities have no orientation lock. MainActivity saves the selected tab/editor; registration saves draft coordinates and photos, and a ViewModel retains pending saves. Content uses scrollable layouts. | Rotate on each tab and while entering parking details; check that fields, photos and controls remain usable. |
+| Multiple screens | Home, Parking, Alerts and Map, plus a separate New parking form. | Navigate between all screens and return to the saved parking summary. |
+| Input validation and error handling | Valid GPS coordinates are required; photo count is capped at five; text lengths are limited; timer adjustments enforce 1–1440 minutes and at most 24 hours remaining; removal cannot exceed remaining time; permit dates and reminder offsets are validated. | Try saving without GPS, an invalid timer adjustment, and a permit without an end date. |
+| Collect and store user data | Room/SQLite stores parking details, coordinates, timer deadlines, permits and photo records. Imported photos are copied into private app storage. | Save details and a photo, close the app, relaunch it, and show the same saved data. |
+| User feedback | Toasts, field errors and confirmation dialogs explain results, validation failures and destructive actions. | Copy a location link, show “Location copied”, and demonstrate an input error and a cancel/remove confirmation. |
+
+These requirements are represented in the code. A successful build or automated test does not replace a visual portrait/landscape and GPS check on an emulator or phone. Temporary dialogs may close when the activity is recreated; check your demonstration flow before recording.
+
+### Timer and permit behavior
+
+- New timer defaults: 30 minutes and a warning 10 minutes before expiry; both are editable.
+- Modify time offers one action at a time: set total remaining time, add time, or remove time. The result cannot exceed 24 hours. Use Cancel timer to end it immediately.
+- A new permit has no preselected end date. Its picker opens on today, and the selected date stays valid through that day's end in the device time zone. The default permit warning is seven days before expiry; choose fewer days for a nearer date.
+- Home → Current parking → Copy location link copies a Google Maps link for the saved coordinates. This button is absent from the create/edit forms.
+
+### Submission and recording
+
+Submit **two separate ZIP files**: one containing the project directory and another containing only the demonstration video. The video must visibly cover all five requirements above, including rotation and persistence after closing/relaunching.
+
+Include `app`, Gradle files, the `gradle` wrapper folder, `gradlew`, and `gradlew.bat` in the project ZIP. Exclude `.git`, build outputs, `.gradle`, and private `local.properties`. Include `local.properties.example` and explain Maps key setup to the person running the app. Do not include your API key in the ZIP.
+
+See [the final submission guide](docs/FINAL_SUBMISSION.md) and [the device checklist](docs/DEMO_CHECKLIST.md). Record the video on your own emulator or phone; this repository does not contain a completed demonstration recording.

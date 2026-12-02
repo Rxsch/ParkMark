@@ -124,6 +124,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
 
     private void message(String text) { Toast.makeText(this, text, Toast.LENGTH_LONG).show(); }
     private String input(int id) { return ((EditText) findViewById(id)).getText().toString().trim(); }
+    // Show GPS progress or the draft coordinates.
     private void updateLocationText() {
         ((TextView) findViewById(R.id.parkingAddressText)).setText(locating ? "Finding your location…"
                 : hasCoordinates ? String.format(Locale.US, "%.6f, %.6f", latitude, longitude)
@@ -133,6 +134,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
                 || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
     }
+    // Request permission before reading the phone location.
     private void requestLocation() {
         if (hasPermission()) locate();
         else permission.launch(new String[]{Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION});
@@ -191,6 +193,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         }
         sources.add(source); preview();
     }
+    // Offer the camera and gallery for a new photo.
     private void addPhoto() {
         if (!canAddPhoto()) return;
         new MaterialAlertDialogBuilder(this).setTitle("Add parking photo")
@@ -209,6 +212,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
                     preview();
                 }, index -> { });
     }
+    // Disable editing while the parking session is being saved.
     private void busy(boolean value) {
         for (int id : new int[]{R.id.saveNotesButton, R.id.updateLocationButton, R.id.selectPhotoButton,
                 R.id.takePhotoButton, R.id.garageNameInput, R.id.levelInput, R.id.spotInput, R.id.notesInput})
@@ -280,12 +284,14 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
             } catch (Exception ignored) { /* Coordinates remain available offline. */ }
         });
     }
+    // Ask before discarding an unfinished parking entry.
     private void cancel() {
         if (submission.saving) { message("Please wait for parking to finish saving."); return; }
         new MaterialAlertDialogBuilder(this).setTitle("Discard this parking?")
                 .setMessage("Your current parking will stay unchanged.")
                 .setNegativeButton("Keep editing", null).setPositiveButton("Discard", (d, w) -> finish()).show();
     }
+    // Keep draft coordinates, photos, and camera state through rotation.
     @Override protected void onSaveInstanceState(Bundle out) {
         out.putBoolean("locating", locating);
         out.putBoolean("coordinates", hasCoordinates); out.putDouble("lat", latitude); out.putDouble("lon", longitude);
@@ -293,6 +299,7 @@ public class ParkingRegistrationActivity extends AppCompatActivity {
         if (cameraFile != null) out.putString("camera", cameraFile.getAbsolutePath());
         super.onSaveInstanceState(out);
     }
+    // Cancel GPS and clean up abandoned temporary photos.
     @Override protected void onDestroy() {
         if (request != null) request.cancel();
         if (isFinishing() && !submission.saving) {

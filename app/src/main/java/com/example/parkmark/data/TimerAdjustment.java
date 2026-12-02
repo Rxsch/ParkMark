@@ -8,6 +8,7 @@ public final class TimerAdjustment {
 
     private TimerAdjustment() { }
 
+    // Apply one timer action and enforce the remaining-time limits.
     public static long expiration(long now, long currentExpiry, Mode mode, int minutes) {
         if (minutes < 1 || minutes > MAX_MINUTES)
             throw new IllegalArgumentException("Enter 1–1440 minutes (up to 24 hours).");
@@ -22,6 +23,7 @@ public final class TimerAdjustment {
         return now + result;
     }
 
+    // Check the reminder offset against the new deadline.
     public static long reminder(long now, long expiry, int minutes, boolean enabled) {
         if (minutes < 0 || minutes > MAX_MINUTES)
             throw new IllegalArgumentException("Enter 0–1440 reminder minutes (0 = at expiry).");
