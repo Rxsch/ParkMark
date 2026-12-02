@@ -212,7 +212,7 @@ public class MainActivity extends AppCompatActivity {
         text(R.id.parkingAddressText, address);
         text(R.id.parkingDetailsText, details);
         text(R.id.alertParkingDetailsText, details);
-        text(R.id.extendTimeButton, state != null && state.timer != null ? "Extend time" : "Set timer");
+        text(R.id.extendTimeButton, state != null && state.timer != null ? "Modify time" : "Set timer");
         text(R.id.locationStatusText, locating ? "Finding your location…" : "Tap to save a new parking spot");
         updateClock();
         View viewParking = findViewById(R.id.viewParkingButton);

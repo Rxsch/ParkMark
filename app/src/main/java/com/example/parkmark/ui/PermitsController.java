@@ -86,16 +86,24 @@ public final class PermitsController {
         FormDialog form = new FormDialog(activity);
         EditText name = form.text("Permit name", existing == null ? "" : existing.name);
         Calendar selected = Calendar.getInstance();
-        if (existing == null) selected.add(Calendar.YEAR, 1); else selected.setTimeInMillis(existing.expirationDate);
+        if (existing != null) selected.setTimeInMillis(existing.expirationDate);
+        boolean[] dateChosen = {existing != null};
         // A selected expiration date is valid through the end of that day in the device's time zone.
         endOfDay(selected);
         TextView label = label("Expiration date (valid through this day)", 14);
         form.content.addView(label);
-        MaterialButton expiry = new MaterialButton(activity); expiry.setText(date(selected.getTimeInMillis()));
+        MaterialButton expiry = new MaterialButton(activity);
+        expiry.setText(dateChosen[0] ? date(selected.getTimeInMillis()) : "Select end date");
         expiry.setOnClickListener(view -> {
             DatePickerDialog picker = new DatePickerDialog(activity, (datePicker, year, month, day) -> {
-                selected.set(year, month, day); endOfDay(selected); expiry.setText(date(selected.getTimeInMillis()));
+                selected.set(year, month, day); endOfDay(selected);
+                dateChosen[0] = true; expiry.setError(null);
+                expiry.setText(date(selected.getTimeInMillis()));
             }, selected.get(Calendar.YEAR), selected.get(Calendar.MONTH), selected.get(Calendar.DAY_OF_MONTH));
+            Calendar today = Calendar.getInstance();
+            today.set(Calendar.HOUR_OF_DAY, 0); today.set(Calendar.MINUTE, 0);
+            today.set(Calendar.SECOND, 0); today.set(Calendar.MILLISECOND, 0);
+            picker.getDatePicker().setMinDate(today.getTimeInMillis());
             picker.show();
         });
         form.content.addView(expiry);
@@ -107,6 +115,11 @@ public final class PermitsController {
         form.show(existing == null ? "Add parking permit" : "Edit / renew permit", "Save", () -> {
             String permitName = name.getText().toString().trim();
             if (permitName.isEmpty()) { name.setError("Enter a permit name."); return false; }
+            if (!dateChosen[0]) {
+                expiry.setError("Select an end date.");
+                message.accept("Select an end date for your permit.");
+                return false;
+            }
             int reminderDays;
             try { reminderDays = Integer.parseInt(lead.getText().toString()); }
             catch (NumberFormatException error) { lead.setError("Enter a whole number of days."); return false; }

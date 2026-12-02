@@ -232,4 +232,114 @@ public class ParkingFlowTest {
         assertEquals(1, firstPhoto.getChildCount()); // No remove button on the read-only summary.
     }
 
+    private <T extends android.view.View> java.util.List<T> views(android.view.View root, Class<T> type) {
+        java.util.List<T> matches = new java.util.ArrayList<>();
+        if (type.isInstance(root)) matches.add(type.cast(root));
+        if (root instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) root;
+            for (int i = 0; i < group.getChildCount(); i++) matches.addAll(views(group.getChildAt(i), type));
+        }
+        return matches;
+    }
+
+    private androidx.appcompat.app.AlertDialog latestForm() {
+        // Android dispatches OnShow (which installs Save validation) on the main queue.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        return (androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+    }
+
+    @Test public void timerFormDefaultsAndExclusiveModesPersistCorrectDeadlines() throws Exception {
+        ParkRepository repository = ParkRepository.get(activity);
+        repository.change(dao -> {
+            dao.endCurrent();
+            dao.insertLocation(new ParkingLocation());
+        }, null);
+        flush();
+        com.example.parkmark.ui.AlertsController alerts = new com.example.parkmark.ui.AlertsController(
+                activity, repository, ignored -> { }, () -> { });
+        alerts.timer(repository.state().getValue());
+        androidx.appcompat.app.AlertDialog form = latestForm();
+        java.util.List<EditText> inputs = views(form.getWindow().getDecorView(), EditText.class);
+        assertEquals("30", inputs.get(0).getText().toString());
+        assertEquals("10", inputs.get(1).getText().toString());
+        form.getButton(-1).performClick(); flush();
+        ParkingTimer initial = repository.state().getValue().timer;
+        assertEquals(10 * 60_000L, initial.expirationTime - initial.reminderTime);
+        assertEquals(30 * 60_000L, initial.expirationTime - System.currentTimeMillis(), 1000);
+        long previous = initial.expirationTime;
+        alerts.timer(repository.state().getValue());
+        form = latestForm();
+        java.util.List<android.widget.RadioButton> modes = views(form.getWindow().getDecorView(), android.widget.RadioButton.class);
+        assertEquals(3, modes.size());
+        assertTrue(modes.get(1).isChecked());
+        modes.get(2).performClick();
+        assertFalse(modes.get(0).isChecked()); assertFalse(modes.get(1).isChecked());
+        inputs = views(form.getWindow().getDecorView(), EditText.class);
+        inputs.get(0).setText("31");
+        form.getButton(-1).performClick(); flush();
+        assertTrue(form.isShowing()); assertNotNull(inputs.get(0).getError());
+        assertEquals(previous, repository.state().getValue().timer.expirationTime);
+        inputs.get(0).setText("5");
+        form.getButton(-1).performClick(); flush();
+        assertEquals(previous - 5 * 60_000L, repository.state().getValue().timer.expirationTime);
+        alerts.timer(repository.state().getValue());
+        form = latestForm();
+        inputs = views(form.getWindow().getDecorView(), EditText.class);
+        inputs.get(0).setText("1440");
+        form.getButton(-1).performClick(); flush();
+        assertTrue(form.isShowing()); assertNotNull(inputs.get(0).getError());
+        modes = views(form.getWindow().getDecorView(), android.widget.RadioButton.class);
+        modes.get(0).performClick(); // Replacing the total with 24 hours is allowed.
+        form.getButton(-1).performClick(); flush();
+        assertFalse(form.isShowing());
+        assertEquals(1440 * 60_000L, repository.state().getValue().timer.expirationTime - System.currentTimeMillis(), 1000);
+        tab(R.id.navHome);
+        assertEquals("Modify time", ((TextView) activity.findViewById(R.id.extendTimeButton)).getText().toString());
+        tab(R.id.navTimer);
+        assertEquals("Modify time", ((TextView) activity.findViewById(R.id.alertExtendTimeButton)).getText().toString());
+    }
+
+    @Test public void newPermitRequiresExplicitDateAndPickerOpensToday() throws Exception {
+        ParkRepository repository = ParkRepository.get(activity);
+        com.example.parkmark.ui.PermitsController permits = new com.example.parkmark.ui.PermitsController(
+                activity, repository, ignored -> { }, () -> { });
+        int before = repository.state().getValue().permits.size();
+        permits.edit(null);
+        androidx.appcompat.app.AlertDialog form = latestForm();
+        java.util.List<EditText> inputs = views(form.getWindow().getDecorView(), EditText.class);
+        inputs.get(0).setText("Campus permit");
+        inputs.get(1).setText("0");
+        com.google.android.material.button.MaterialButton expiry = views(form.getWindow().getDecorView(),
+                com.google.android.material.button.MaterialButton.class).get(0);
+        assertEquals("Select end date", expiry.getText().toString());
+        form.getButton(-1).performClick(); flush();
+        assertTrue(form.isShowing());
+        assertEquals(before, repository.state().getValue().permits.size());
+        expiry.performClick();
+        android.app.DatePickerDialog picker = (android.app.DatePickerDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        java.util.Calendar today = java.util.Calendar.getInstance();
+        assertEquals(today.get(java.util.Calendar.YEAR), picker.getDatePicker().getYear());
+        assertEquals(today.get(java.util.Calendar.MONTH), picker.getDatePicker().getMonth());
+        assertEquals(today.get(java.util.Calendar.DAY_OF_MONTH), picker.getDatePicker().getDayOfMonth());
+        picker.getButton(-2).performClick(); // Cancel is not a date selection.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        assertEquals("Select end date", expiry.getText().toString());
+        form.getButton(-1).performClick(); flush();
+        assertEquals(before, repository.state().getValue().permits.size());
+        expiry.performClick();
+        picker = (android.app.DatePickerDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
+        picker.getButton(-1).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        form.getButton(-1).performClick(); flush();
+        assertFalse(form.isShowing());
+        assertEquals(before + 1, repository.state().getValue().permits.size());
+        ParkingPermit saved = repository.state().getValue().permits.get(0);
+        permits.edit(saved);
+        form = latestForm();
+        expiry = views(form.getWindow().getDecorView(), com.google.android.material.button.MaterialButton.class).get(0);
+        assertEquals(java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM)
+                .format(new java.util.Date(saved.expirationDate)), expiry.getText().toString());
+        form.dismiss();
+    }
+
 }

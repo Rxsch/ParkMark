@@ -17,14 +17,14 @@ Use a Google Play / Google APIs AVD, or an Android phone. Configure a Maps SDK k
 
 1. Set a timer for **2 minutes**, with a reminder **1 minute** before expiry. Enable notifications and precise alarms from Reminder settings when available.
 2. Check the countdown on both Home and Alerts. Put ParkMark in the background; verify an advance reminder and then an expiry notification. Tap the notification and verify it opens Alerts.
-3. Extend an active timer, then verify the former deadline does not send a stale alert. Cancel a timer and verify neither notification is sent. Finishing Parking must also cancel its alarms.
+3. Open **Modify time**: verify only one of Set total remaining time / Add time / Remove time can be selected. Check editable defaults of 30 minutes and a 10-minute reminder. Reject an addition beyond 24 hours and removal beyond the time left; accept setting the total to 1440 minutes. Shorten a timer and adjust its reminder if necessary, then verify the former deadline does not send a stale alert. Cancel a timer and verify neither notification is sent. Finishing Parking must also cancel its alarms.
 4. Start a longer timer, close the app, reopen it, and check that the original absolute deadline is retained. Reboot the emulator and check reminder rescheduling.
 5. Deny notification permission and exact alarm access separately. The app must still save the timer, display the permission/timing limitation, and keep a correct countdown. Re-enable permissions through Reminder settings.
 6. Android force-stop suspends app alarms; after a force-stop test, reopen ParkMark before expecting reminders to resume.
 
 ## Parking permits and retention
 
-1. Add at least two permits with different names, expiry dates, and reminder offsets. Verify both cards show their own values.
+1. Open Add parking permit: the end date must be blank, and its picker must open on today. Cancel the picker and verify Save still requires an end date. Select an end date explicitly. Add at least two permits with different names, expiry dates, and reminder offsets. Verify both cards show their own values.
 2. Edit/renew one permit and verify the other remains unchanged. Reject a blank name, a past expiration date, and an advance reminder already in the past.
 3. Remove one permit and confirm its saved record and pending notifications disappear.
 4. Completely close and reopen the app; verify the remaining permit, parking details, photos, and timer persist.
