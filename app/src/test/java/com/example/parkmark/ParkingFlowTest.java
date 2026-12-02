@@ -243,6 +243,8 @@ public class ParkingFlowTest {
     }
 
     private androidx.appcompat.app.AlertDialog latestForm() {
+        // Android dispatches OnShow (which installs Save validation) on the main queue.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
         return (androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
     }
 
@@ -320,12 +322,14 @@ public class ParkingFlowTest {
         assertEquals(today.get(java.util.Calendar.MONTH), picker.getDatePicker().getMonth());
         assertEquals(today.get(java.util.Calendar.DAY_OF_MONTH), picker.getDatePicker().getDayOfMonth());
         picker.getButton(-2).performClick(); // Cancel is not a date selection.
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
         assertEquals("Select end date", expiry.getText().toString());
         form.getButton(-1).performClick(); flush();
         assertEquals(before, repository.state().getValue().permits.size());
         expiry.performClick();
         picker = (android.app.DatePickerDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog();
         picker.getButton(-1).performClick();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
         form.getButton(-1).performClick(); flush();
         assertFalse(form.isShowing());
         assertEquals(before + 1, repository.state().getValue().permits.size());
