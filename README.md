@@ -37,8 +37,8 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 | Update Location | Refreshes the existing session's coordinates and address while preserving its details, photos, and timer. |
 | Photos | Tap + to take a camera photo or import an image (up to five per parking spot), stores a private resized copy, browses all photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
 | Finish Parking | Ends the current session, cancels its alarms, and retains its history. |
-| Set / Extend time | Saves a real expiration time, an advance reminder, and a per-timer notification preference. Extending adds minutes to a future deadline or starts from now if expired. |
-| Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. Dates remain saved after closing the app. |
+| Set / Modify time | Choose exactly one action: set total remaining time, add time, or remove time. Remaining time is capped at 24 hours; removal cannot exceed the time left. Editable defaults: 30 minutes and a reminder 10 minutes before expiry. |
+| Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. New permits require an explicit end date; the picker opens on today with no end date preselected in the form. Dates remain saved after closing the app. |
 | Map | Shows the current parked-car marker and opens walking directions to that exact coordinate. |
 | Menu | Opens parking history (including previous photos and directions), a local profile, and reminder settings. |
 

@@ -216,7 +216,7 @@
                             android:layout_width="0dp"
                             android:layout_height="48dp"
                             android:layout_weight="1"
-                            android:text="@string/extend_time"
+                            android:text="@string/modify_time"
                             android:textAllCaps="false"
                             android:textSize="12sp"
                             android:textColor="#FF8A00"

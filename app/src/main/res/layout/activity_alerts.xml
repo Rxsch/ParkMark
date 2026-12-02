@@ -165,7 +165,7 @@
                             android:minHeight="48dp"
                             android:paddingStart="8dp"
                             android:paddingEnd="8dp"
-                            android:text="@string/extend_time"
+                            android:text="@string/modify_time"
                             android:textAllCaps="false"
                             android:textColor="#FF8A00"
                             android:textSize="12sp"

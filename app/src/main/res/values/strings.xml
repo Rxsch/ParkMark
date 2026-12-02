@@ -20,7 +20,7 @@
     <string name="no_timer_set">No timer set</string>
     <string name="no_parking_notes_added">No parking notes added</string>
     <string name="open_map">Open map</string>
-    <string name="extend_time">Extend time</string>
+    <string name="modify_time">Modify time</string>
     <string name="parking_alerts">Parking Alerts</string>
     <string name="cancel_timer">Cancel timer</string>
     <string name="reminder_settings">Reminder settings</string>
