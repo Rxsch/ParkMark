@@ -3,6 +3,8 @@ package com.example.parkmark;
 import android.Manifest;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.location.Address;
@@ -161,6 +163,11 @@ public class MainActivity extends AppCompatActivity {
         click(R.id.editParkingButton, () -> { if (requireParking()) { editingParking = true; showPage(R.id.navParking); } });
         click(R.id.viewParkingButton, () -> showPage(R.id.navParking));
         click(R.id.openMapButton, () -> showPage(R.id.navMap));
+        View copyLocation = findViewById(R.id.copyLocationButton);
+        if (copyLocation != null) {
+            copyLocation.setVisibility(View.VISIBLE);
+            copyLocation.setOnClickListener(v -> copyLocation());
+        }
         click(R.id.updateLocationButton, () -> requestLocation(false));
         click(R.id.saveNotesButton, () -> saveDetails(true));
         click(R.id.selectPhotoButton, this::choosePhoto);
@@ -492,6 +499,19 @@ public class MainActivity extends AppCompatActivity {
                 }).setNegativeButton("Cancel", null).show();
     }
 
+    // Copy the saved coordinates as a Google Maps link.
+    private void copyLocation() {
+        ParkingLocation location = current();
+        if (location == null || !LegacyParkingImporter.validCoordinates(location.latitude, location.longitude)) {
+            message("Save a parking location first.");
+            return;
+        }
+        String link = "https://www.google.com/maps/search/?api=1&query=" + location.latitude + "," + location.longitude;
+        android.content.ClipboardManager clipboard = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText("Parking location", link));
+        message("Location copied");
+    }
+
     private void removePhoto() {
         if (state == null || state.photos.isEmpty()) return;
         ParkingPhoto photo = state.photos.get(photoIndex);
@@ -504,33 +524,12 @@ public class MainActivity extends AppCompatActivity {
                         })).show();
     }
 
-    // The menu exposes the local profile and all previously saved parking locations.
+    // Shared menu for every main screen.
     private void showMenu(View anchor) {
         PopupMenu menu = new PopupMenu(this, anchor);
         menu.getMenu().add("Parking history").setOnMenuItemClickListener(item -> { history(); return true; });
-        menu.getMenu().add("My profile").setOnMenuItemClickListener(item -> { profile(); return true; });
         menu.getMenu().add("Reminder settings").setOnMenuItemClickListener(item -> { alerts.settings(); return true; });
-        menu.getMenu().add("About ParkMark").setOnMenuItemClickListener(item -> {
-            new MaterialAlertDialogBuilder(this).setTitle("ParkMark")
-                    .setMessage("Remember your parking location, photos, and notes. Parking data and your profile are stored on this device.")
-                    .setPositiveButton("OK", null).show(); return true;
-        });
         menu.show();
-    }
-    private void profile() {
-        if (state == null) return;
-        FormDialog form = new FormDialog(this);
-        EditText first = form.text("First name", state.user.firstName);
-        EditText last = form.text("Last name", state.user.lastName);
-        EditText email = form.field("Email (optional)", state.user.email, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS, 254);
-        form.show("My local profile", "Save", () -> {
-            String value = email.getText().toString().trim();
-            if (!value.isEmpty() && !android.util.Patterns.EMAIL_ADDRESS.matcher(value).matches()) { email.setError("Enter a valid email address."); return false; }
-            UserProfile user = new UserProfile();
-            user.firstName = first.getText().toString().trim(); user.lastName = last.getText().toString().trim(); user.email = value;
-            repository.change(dao -> dao.updateUser(user), error -> message(error == null ? "Profile saved on this device." : "Could not save the profile."));
-            return true;
-        });
     }
     private void history() {
         if (state == null || state.locations.isEmpty()) { message("No parking history yet."); return; }

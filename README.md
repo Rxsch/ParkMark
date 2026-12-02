@@ -32,7 +32,7 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 
 | Screen / action | Behavior |
 | --- | --- |
-| Home location button | Opens a New parking form with the phone’s GPS location, up to five optional camera/gallery photos, garage name, level, space, and notes. Save Parking commits the complete session and returns Home, which shows the current parking details and a shortcut to its photos. Cancelling keeps the previous parking unchanged. |
+| Home location button | Opens a New parking form with the phone’s GPS location, a button to copy a Google Maps link for the current coordinates, up to five optional camera/gallery photos, garage name, level, space, and notes. Save Parking commits the complete session and returns Home, which shows the current parking details and a shortcut to its photos. Cancelling keeps the previous parking unchanged. |
 | Parking tab | Shows the current saved address, every saved photo as a tappable thumbnail, and separate garage name and level details. Edit parking opens the editing form; Save Details returns to the summary. |
 | Update Location | Refreshes the existing session's coordinates and address while preserving its details, photos, and timer. |
 | Photos | Tap + to take a camera photo or import an image (up to five per parking spot), stores a private resized copy, browses all photos, removes photos, and optionally deletes a copy after 1, 7, or 30 days. The original gallery image is never deleted. |
@@ -40,7 +40,7 @@ Without a configured key the Map tab displays an explanatory message. Saving coo
 | Set / Modify time | Choose exactly one action: set total remaining time, add time, or remove time. Remaining time is capped at 24 hours; removal cannot exceed the time left. Editable defaults: 30 minutes and a reminder 10 minutes before expiry. |
 | Alerts / Subscriptions | Adds, edits/renews, and removes multiple parking permits, each with its own expiry date and reminder. New permits require an explicit end date; the picker opens on today with no end date preselected in the form. Dates remain saved after closing the app. |
 | Map | Shows the current parked-car marker and opens walking directions to that exact coordinate. |
-| Menu | Opens parking history (including previous photos and directions), a local profile, and reminder settings. |
+| Menu | Opens parking history (including previous photos and directions), reminder settings. |
 
 A timer or permit is a reminder record. It **does not purchase, pay for, or renew parking** with a parking provider.
 
